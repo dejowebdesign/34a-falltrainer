@@ -6,6 +6,7 @@ describe('App-Routen', () => {
   it('enthält die geforderten Routen', () => {
     expect(paths).toContain('');
     expect(paths).toContain('scenarios');
+    expect(paths).toContain('aufgaben-nach-themengebieten');
     expect(paths).toContain('scenarios/:id');
     expect(paths).toContain('scenarios/:id/stage/1');
     expect(paths).toContain('scenarios/:id/stage/2');
@@ -26,7 +27,9 @@ describe('App-Routen', () => {
 
   it('hat für jede Route einen Lazy-Loader', () => {
     for (const route of routes.filter((entry) => entry.path !== '**')) {
-      expect(route.loadComponent).withContext(route.path ?? '').toBeDefined();
+      expect(route.loadComponent)
+        .withContext(route.path ?? '')
+        .toBeDefined();
     }
   });
 

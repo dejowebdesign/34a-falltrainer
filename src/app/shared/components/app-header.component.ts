@@ -1,11 +1,4 @@
-import {
-  Component,
-  ElementRef,
-  HostListener,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
@@ -58,7 +51,12 @@ export const HEADER_SCROLL_THRESHOLD = 16;
               Start
             </a>
             <a mat-button routerLink="/scenarios" routerLinkActive="active">Fallbeispiele</a>
-            <a mat-button routerLink="/strafgesetzbuch" routerLinkActive="active">Strafgesetzbuch</a>
+            <a mat-button routerLink="/aufgaben-nach-themengebieten" routerLinkActive="active">
+              Aufgaben nach Themengebieten
+            </a>
+            <a mat-button routerLink="/strafgesetzbuch" routerLinkActive="active"
+              >Strafgesetzbuch</a
+            >
             <a mat-button routerLink="/bgb" routerLinkActive="active">BGB</a>
             <a mat-button routerLink="/jedermannsrechte" routerLinkActive="active"
               >Jedermannsrechte</a
@@ -134,6 +132,16 @@ export const HEADER_SCROLL_THRESHOLD = 16;
           <li>
             <a mat-button routerLink="/scenarios" routerLinkActive="active" (click)="closeMenu()">
               Fallbeispiele
+            </a>
+          </li>
+          <li>
+            <a
+              mat-button
+              routerLink="/aufgaben-nach-themengebieten"
+              routerLinkActive="active"
+              (click)="closeMenu()"
+            >
+              Aufgaben nach Themengebieten
             </a>
           </li>
           <li>
@@ -229,10 +237,7 @@ export const HEADER_SCROLL_THRESHOLD = 16;
          deutliche Rundung. transform verändert den Fluss nicht, daher
          entsteht kein Layout-Sprung. */
       .app-toolbar.glass {
-        max-width: min(
-          var(--ft-header-max),
-          calc(100% - 2 * var(--ft-header-gap-x))
-        );
+        max-width: min(var(--ft-header-max), calc(100% - 2 * var(--ft-header-gap-x)));
         transform: translateY(var(--ft-header-gap-top));
         background: var(--ft-header-glass);
         backdrop-filter: blur(var(--ft-blur-header)) saturate(150%);

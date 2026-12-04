@@ -15,7 +15,9 @@ export const routes: Routes = [
   {
     path: 'scenarios/:id',
     loadComponent: () =>
-      import('./features/scenarios/scenario-detail.component').then((m) => m.ScenarioDetailComponent),
+      import('./features/scenarios/scenario-detail.component').then(
+        (m) => m.ScenarioDetailComponent,
+      ),
     title: '34a Falltrainer – Fall',
   },
   {
@@ -38,8 +40,17 @@ export const routes: Routes = [
   },
   {
     path: 'scenarios/:id/result',
-    loadComponent: () => import('./features/result/result.component').then((m) => m.ResultComponent),
+    loadComponent: () =>
+      import('./features/result/result.component').then((m) => m.ResultComponent),
     title: '34a Falltrainer – Ergebnis',
+  },
+  {
+    path: 'aufgaben-nach-themengebieten',
+    loadComponent: () =>
+      import('./features/aufgaben-nach-themengebieten/aufgaben-nach-themengebieten.component').then(
+        (m) => m.AufgabenNachThemengebietenComponent,
+      ),
+    title: '34a Falltrainer – Aufgaben nach Themengebieten',
   },
   {
     path: 'strafgesetzbuch',

@@ -27,8 +27,9 @@ describe('AppHeaderComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.isScrolled()).toBe(false);
-    expect((fixture.nativeElement as HTMLElement).querySelector('.app-toolbar')?.classList)
-      .not.toContain('glass');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.app-toolbar')?.classList,
+    ).not.toContain('glass');
   });
 
   it('aktiviert den Milchglas-Zustand beim Scrollen', () => {
@@ -37,8 +38,9 @@ describe('AppHeaderComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.isScrolled()).toBe(true);
-    expect((fixture.nativeElement as HTMLElement).querySelector('.app-toolbar')?.classList)
-      .toContain('glass');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.app-toolbar')?.classList,
+    ).toContain('glass');
   });
 
   it('behält Theme-Toggle, Branding und Navigation', () => {
@@ -50,6 +52,8 @@ describe('AppHeaderComponent', () => {
     const brandText = host.querySelector('.brand-text')?.textContent ?? '';
     expect(brandText).toContain('34');
     expect(brandText).toContain('FALLTRAINER');
+    const thematicTasksLink = host.querySelector('a[href="/aufgaben-nach-themengebieten"]');
+    expect(thematicTasksLink?.textContent?.trim()).toBe('Aufgaben nach Themengebieten');
     const navLink = host.querySelector('a[href="/scenarios"]');
     expect(navLink).toBeTruthy();
     expect(navLink?.textContent?.trim()).toBe('Fallbeispiele');
@@ -110,11 +114,10 @@ describe('AppHeaderComponent', () => {
 
   it('enthält dieselben Navigationsziele im mobilen Menü', () => {
     const panel = (fixture.nativeElement as HTMLElement).querySelector('#mobile-nav-panel');
-    const hrefs = Array.from(panel?.querySelectorAll('a') ?? []).map((a) =>
-      a.getAttribute('href'),
-    );
+    const hrefs = Array.from(panel?.querySelectorAll('a') ?? []).map((a) => a.getAttribute('href'));
     expect(hrefs).toContain('/');
     expect(hrefs).toContain('/scenarios');
+    expect(hrefs).toContain('/aufgaben-nach-themengebieten');
     expect(hrefs).toContain('/strafgesetzbuch');
     expect(hrefs).toContain('/pruefungssimulation');
   });
