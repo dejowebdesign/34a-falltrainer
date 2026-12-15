@@ -237,29 +237,52 @@ describe('Deliktsaufbau – Zusatz- und Ausschlussmerkmale', () => {
 
 describe('Deliktsaufbau – Gliederung des § 250 StGB', () => {
   const raub250 = () => getDelict('raub-250')!;
+  const gruppe = (id: string) => raub250().checks.filter((check) => check.group === id);
 
-  it('nummeriert Absatz 1 und Absatz 2 fortlaufend nach der Gesetzesfassung', () => {
-    const abs1 = raub250().checks.filter((check) => check.group === 'qual-250-abs1');
-    const abs2 = raub250().checks.filter((check) => check.group === 'qual-250-abs2');
-
-    expect(abs1.map((check) => check.norm)).toEqual([
-      '§ 250 Abs. 1 Nr. 1 StGB',
+  it('bildet Absatz 1 mit Nr. 1 Buchst. a bis c und Nr. 2 ab', () => {
+    expect(gruppe('qual-250-abs1').map((check) => check.norm)).toEqual([
+      '§ 250 Abs. 1 Nr. 1 Buchst. a StGB',
+      '§ 250 Abs. 1 Nr. 1 Buchst. b StGB',
+      '§ 250 Abs. 1 Nr. 1 Buchst. c StGB',
       '§ 250 Abs. 1 Nr. 2 StGB',
-      '§ 250 Abs. 1 Nr. 3 StGB',
-      '§ 250 Abs. 1 Nr. 4 StGB',
     ]);
-    expect(abs2.map((check) => check.norm)).toEqual([
+  });
+
+  it('bildet Absatz 2 mit Nr. 1, Nr. 2 und Nr. 3 Buchst. a/b ab', () => {
+    expect(gruppe('qual-250-abs2').map((check) => check.norm)).toEqual([
       '§ 250 Abs. 2 Nr. 1 StGB',
       '§ 250 Abs. 2 Nr. 2 StGB',
-      '§ 250 Abs. 2 Nr. 3 StGB',
-      '§ 250 Abs. 2 Nr. 4 StGB',
+      '§ 250 Abs. 2 Nr. 3 Buchst. a StGB',
+      '§ 250 Abs. 2 Nr. 3 Buchst. b StGB',
     ]);
-    for (const check of [...abs1, ...abs2]) {
-      expect(check.norm).withContext(check.id).not.toContain('Buchst.');
+  });
+
+  it('erfindet keine Nummern und Buchstaben', () => {
+    for (const check of raub250().checks) {
+      const norm = check.norm ?? '';
+      expect(norm).withContext(check.id).not.toMatch(/Abs\. 1 Nr\. [3-9]/);
+      expect(norm).withContext(check.id).not.toMatch(/Abs\. 2 Nr\. [4-9]/);
+      expect(norm).withContext(check.id).not.toMatch(/Nr\. 1 Buchst\. [d-z]/i);
+      expect(norm).withContext(check.id).not.toMatch(/Nr\. 3 Buchst\. [c-z]/i);
     }
   });
 
-  it('verlangt für Absatz 2 Nr. 3 einen Bandenraub', () => {
+  it('trennt Bei-sich-Führen (Absatz 1) und Verwenden (Absatz 2)', () => {
+    const beiSich = gruppe('qual-250-abs1').find((check) => check.id === 'qual-250-waffe-bei-sich');
+    const verwendet = gruppe('qual-250-abs2').find((check) => check.id === 'qual-250-waffe-verwendet');
+
+    expect(beiSich?.question).toContain('bei sich');
+    expect(verwendet?.question).toContain('verwendet');
+    expect(gruppe('qual-250-abs2').some((check) => check.id === 'qual-250-werkzeug-verwendet')).toBeFalse();
+  });
+
+  it('verlangt für Absatz 2 Nr. 2 den Bandenraub nach Absatz 1 Nr. 2', () => {
+    const abs2 = raub250().groups!.find((group) => group.id === 'qual-250-abs2')!;
+    const pfad = abs2.paths!.find((entry) => entry.ids.includes('qual-250-bande-waffe'));
+    expect(pfad?.ids).toEqual(['qual-250-bande', 'qual-250-bande-waffe']);
+  });
+
+  it('wertet Absatz 2 Nr. 2 ohne Bandenraub nicht als erfüllt', () => {
     const delict = raub250();
     const answers: Record<string, CheckAnswer> = {
       'obj-fremde-sache': 'JA',
@@ -285,6 +308,39 @@ describe('Deliktsaufbau – Gliederung des § 250 StGB', () => {
       'qual-250-bande-waffe': 'JA',
     });
     expect(mitBandenraub.extension?.norm).toBe('§ 250 Abs. 2 StGB');
+  });
+
+  it('behandelt Absatz 2 Nr. 3 Buchst. a und b als Alternativen', () => {
+    const delict = raub250();
+    const basis: Record<string, CheckAnswer> = {
+      'obj-fremde-sache': 'JA',
+      'obj-wegnahme': 'JA',
+      'obj-noetigungsmittel': 'JA',
+      'obj-finalzusammenhang': 'JA',
+      'subj-vorsatz': 'JA',
+      'subj-zueignungsabsicht': 'JA',
+      'subj-zueignung-rechtswidrig': 'JA',
+    };
+    for (const check of delict.checks) {
+      if (check.group === 'qual-250-abs1' || check.group === 'qual-250-abs2') {
+        basis[check.id] = 'NEIN';
+      }
+    }
+
+    const misshandlung = assess(delict, { ...basis, 'qual-250-misshandlung': 'JA' });
+    const todesgefahr = assess(delict, { ...basis, 'qual-250-todesgefahr': 'JA' });
+
+    expect(misshandlung.extension?.norm).toBe('§ 250 Abs. 2 StGB');
+    expect(todesgefahr.extension?.norm).toBe('§ 250 Abs. 2 StGB');
+    expect(misshandlung.qualificationStatus).toBe('ERFUELLT');
+    expect(todesgefahr.qualificationStatus).toBe('ERFUELLT');
+  });
+
+  it('führt Absatz 3 als Strafzumessungsregel nur im Hinweis', () => {
+    const hints = (raub250().hints ?? []).join(' ');
+    expect(hints).toContain('Absatz 3');
+    expect(hints).toContain('Strafzumessungsregel');
+    expect(raub250().checks.some((check) => (check.norm ?? '').includes('Abs. 3'))).toBeFalse();
   });
 });
 

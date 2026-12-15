@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { CheckAnswer, CheckGroup, CheckStatus, DelictCheck } from '../../core/models';
 import { DelictStructureService } from '../../core/services/delict-structure.service';
+import { qualificationCheckIds } from '../../core/rules/delict-structure-engine';
 import { DecisionNodeComponent } from './decision-node.component';
 
 interface CheckBlock {
@@ -41,7 +42,8 @@ interface CheckBlock {
             <p>{{ delict.kindExplanation }}</p>
             @if (delict.baseDelictId) {
               <p class="kind-banner__base">
-                Zuerst ist das Grunddelikt zu prüfen; die Merkmale sind unten mit aufgeführt.
+                Zuerst ist das Grunddelikt zu prüfen; die Merkmale sind unten mit aufgeführt. Die
+                Zusatzmerkmale werden erst geprüft, wenn das Grunddelikt erfüllt ist.
               </p>
             }
           </div>
@@ -57,8 +59,9 @@ interface CheckBlock {
               @if (block.group; as group) {
                 <div
                   class="group"
-                  [class.group--ok]="groupStatus(group.id) === 'ERFUELLT'"
-                  [class.group--no]="groupStatus(group.id) === 'NICHT_ERFUELLT'"
+                  [class.group--ok]="!qualificationBlocked() && groupStatus(group.id) === 'ERFUELLT'"
+                  [class.group--no]="!qualificationBlocked() && groupStatus(group.id) === 'NICHT_ERFUELLT'"
+                  [class.group--blocked]="qualificationBlocked()"
                 >
                   <p class="group__label">{{ group.label }}</p>
                   <p class="group__note">{{ group.note }}</p>
@@ -72,6 +75,7 @@ interface CheckBlock {
                       [active]="activeCheckId() === check.id"
                       [dimmed]="isDimmedAlternative(check)"
                       [badge]="badgeFor(check)"
+                      [blocked]="isBlockedQualification(check)"
                       (answerChange)="answer(check.id, $event)"
                     />
                   }
@@ -105,6 +109,7 @@ interface CheckBlock {
                 [index]="subjectiveIndex(check.id)"
                 [active]="activeCheckId() === check.id"
                 [badge]="badgeFor(check)"
+                [blocked]="isBlockedQualification(check)"
                 (answerChange)="answer(check.id, $event)"
               />
             }
@@ -288,6 +293,10 @@ interface CheckBlock {
         border-style: solid;
         border-color: var(--delikt-ok-border);
       }
+      .group--blocked {
+        border-color: var(--delikt-border, rgba(120, 130, 160, 0.35));
+      }
+
       .group--no {
         border-style: solid;
         border-color: var(--delikt-danger-border);
@@ -455,14 +464,15 @@ export class DelictStageTatbestandComponent {
   readonly failText = computed(() => {
     const evaluation = this.service.tatbestand();
     if (!evaluation) return '';
+    const blocked = this.qualificationBlocked() ? qualificationCheckIds(this.service.delict()!) : undefined;
     const labels = evaluation.objektiv.checks
-      .filter((entry) => entry.status === 'NICHT_ERFUELLT')
+      .filter((entry) => entry.status === 'NICHT_ERFUELLT' && !blocked?.has(entry.check.id))
       .map((entry) => entry.check.label);
     const subjective = evaluation.subjektiv.checks
       .filter((entry) => entry.status === 'NICHT_ERFUELLT')
       .map((entry) => entry.check.label);
     const groupLabels = evaluation.objektiv.groups
-      .filter((group) => group.status === 'NICHT_ERFUELLT')
+      .filter((group) => group.status === 'NICHT_ERFUELLT' && !blocked?.has(group.group.id))
       .map((group) => group.group.label);
     const all = [...labels, ...subjective, ...groupLabels];
     return all.length > 0
@@ -475,7 +485,13 @@ export class DelictStageTatbestandComponent {
     () => new Set(this.service.tatbestand()?.objektiv.modifierCheckIds ?? []),
   );
 
+  /** Zusatzmerkmal, das ohne erfüllten Grundtatbestand nicht geprüft wird. */
+  isBlockedQualification(check: DelictCheck): boolean {
+    return this.qualificationBlocked() && !!check.group;
+  }
+
   badgeFor(check: DelictCheck): string {
+    if (this.isBlockedQualification(check)) return 'Nicht geprüft – Grundtatbestand fehlt';
     if (check.optional) return 'Zusatzmerkmal – nicht erforderlich';
     if (this.modifierIds().has(check.id)) return 'Ausschlussmerkmal – kein Pflichtmerkmal';
     return '';
@@ -517,7 +533,15 @@ export class DelictStageTatbestandComponent {
     return group?.status ?? 'OFFEN';
   }
 
+  /** Zusatzmerkmale sind erst prüfbar, wenn der Grundtatbestand erfüllt ist. */
+  qualificationBlocked(): boolean {
+    return this.service.assessment()?.qualificationBlocked === true;
+  }
+
   groupStateLabel(groupId: string): string {
+    if (this.qualificationBlocked()) {
+      return 'Setzt einen erfüllten Grundtatbestand voraus – nicht prüfbar';
+    }
     switch (this.groupStatus(groupId)) {
       case 'ERFUELLT':
         return 'Mindestens eine Alternative liegt vor';

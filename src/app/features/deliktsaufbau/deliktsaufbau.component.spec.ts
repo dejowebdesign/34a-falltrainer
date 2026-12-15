@@ -277,6 +277,31 @@ describe('DeliktsaufbauComponent', () => {
     expect(node ?? optionalNode!.querySelector('.node--info')).toBeTruthy();
   });
 
+  it('zeigt bei § 243 StGB kein erfülltes Regelbeispiel ohne Diebstahl', () => {
+    service.selectDelict('diebstahl-243');
+    for (const check of service.delict()!.checks) {
+      const answer = check.id === 'rb-243-einbruch' ? 'JA' : 'NEIN';
+      service.answerTatbestand(check.id, answer);
+    }
+    fixture.detectChanges();
+
+    const groupState = host.querySelector('.group__state')?.textContent ?? '';
+    expect(groupState).toContain('Grundtatbestand');
+
+    const regelbeispiel = Array.from(host.querySelectorAll('app-decision-node')).find((element) =>
+      (element.textContent ?? '').includes('Einbruch, Einsteigen'),
+    )!;
+    expect(regelbeispiel.textContent).toContain('Nicht geprüft – Grundtatbestand fehlt');
+    expect(regelbeispiel.querySelector('.node--ok')).withContext('Grüner Haken').toBeNull();
+
+    click('Ergebnis ansehen');
+    const text = (host.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('Zusatzmerkmal: § 243 StGB');
+    expect(text).toContain('Nicht geprüft – Grundtatbestand nicht erfüllt');
+    expect(text).not.toContain('Zusatzmerkmal: § 243 StGB Erfüllt');
+    expect(text).toContain('setzen einen erfüllten Diebstahl');
+  });
+
   it('kennzeichnet § 243 Abs. 2 StGB als Ausschlussmerkmal', () => {
     service.selectDelict('diebstahl-243');
     fixture.detectChanges();

@@ -274,9 +274,14 @@ export interface DelictAssessment {
   extension?: CheckGroup;
   /**
    * Status der Zusatzmerkmale (Regelbeispiel, Qualifikation) ohne den Grundtatbestand.
-   * Nur gesetzt, wenn das Delikt in Alternativgruppen geprüft wird.
+   * Bleibt unbestimmt, wenn die Zusatzmerkmale nicht prüfbar sind.
    */
   qualificationStatus?: CheckStatus;
+  /**
+   * Zusatzmerkmale setzen einen erfüllten Grundtatbestand voraus. `true`, wenn
+   * die Prüfung deshalb unterbleibt (Grundtatbestand verneint oder noch offen).
+   */
+  qualificationBlocked: boolean;
   justification?: JustificationEvaluation;
   /** Wird nur berechnet, wenn die Schuldprüfung tatsächlich erreicht ist. */
   guilt?: GuiltEvaluation;

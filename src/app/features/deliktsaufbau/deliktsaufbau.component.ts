@@ -567,8 +567,12 @@ export class DeliktsaufbauComponent {
       const qualification = assessment.qualificationStatus ?? assessment.evaluation.status;
       rows.push({
         label: `Zusatzmerkmal: ${assessment.delict.paragraph}`,
-        value: this.statusText(qualification),
-        tone: this.toneForStatus(qualification),
+        value: assessment.qualificationBlocked
+          ? assessment.base.status === 'OFFEN'
+            ? 'Nicht geprüft – Grundtatbestand noch offen'
+            : 'Nicht geprüft – Grundtatbestand nicht erfüllt'
+          : this.statusText(qualification),
+        tone: assessment.qualificationBlocked ? 'neutral' : this.toneForStatus(qualification),
       });
       if (assessment.extension) {
         rows.push({

@@ -180,7 +180,8 @@ describe('Deliktsaufbau – Korrekturen aus der Fachprüfung', () => {
         'qual-250-bande': 'NEIN',
         'qual-250-waffe-verwendet': 'NEIN',
         'qual-250-bande-waffe': 'JA',
-        'qual-250-gesundheitsschaden': 'NEIN',
+        'qual-250-misshandlung': 'NEIN',
+      'qual-250-todesgefahr': 'NEIN',
       });
 
       expect(ohneBandenraub.evaluation.status).toBe('NICHT_ERFUELLT');
@@ -196,7 +197,8 @@ describe('Deliktsaufbau – Korrekturen aus der Fachprüfung', () => {
         'qual-250-bande': 'NEIN',
         'qual-250-waffe-verwendet': 'NEIN',
         'qual-250-bande-waffe': 'NEIN',
-        'qual-250-gesundheitsschaden': 'NEIN',
+        'qual-250-misshandlung': 'NEIN',
+      'qual-250-todesgefahr': 'NEIN',
       });
       expect(abs1.evaluation.status).toBe('ERFUELLT');
       expect(abs1.extension?.norm).toBe('§ 250 Abs. 1 StGB');
@@ -209,7 +211,8 @@ describe('Deliktsaufbau – Korrekturen aus der Fachprüfung', () => {
         'qual-250-bande': 'NEIN',
         'qual-250-waffe-verwendet': 'JA',
         'qual-250-bande-waffe': 'NEIN',
-        'qual-250-gesundheitsschaden': 'NEIN',
+        'qual-250-misshandlung': 'NEIN',
+      'qual-250-todesgefahr': 'NEIN',
       });
       expect(abs2.evaluation.status).toBe('ERFUELLT');
       expect(abs2.extension?.norm).toBe('§ 250 Abs. 2 StGB');

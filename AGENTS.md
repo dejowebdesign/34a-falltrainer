@@ -164,11 +164,21 @@ Rules:
 - Zusatzmerkmale prüfen immer erst den Grundtatbestand (`baseDelictId`). Ist er
   erfüllt und das Zusatzmerkmal nicht, lautet das Ergebnis `GRUNDTATBESTAND`
   („Grundtatbestand erfüllt"), nie „kein Tatbestand".
+- Ist der Grundtatbestand verneint oder offen, werden die Zusatzmerkmale **nicht
+  geprüft**: `qualificationBlocked` ist `true`, `qualificationStatus` bleibt
+  unbestimmt. Ein bejahtes Regelbeispiel darf dann nie als „erfüllt" erscheinen;
+  die Begründung nennt die Abhängigkeit (`blockedQualificationReason`), die
+  verneinten/offenen Zusatzmerkmale entfallen aus `reasons`/`notes`
+  (`qualificationCheckIds`). UI: Gruppenstatus „Setzt einen erfüllten
+  Grundtatbestand voraus – nicht prüfbar", Knoten-Badge „Nicht geprüft –
+  Grundtatbestand fehlt", neutrales Icon statt Haken (`blocked`-Input des
+  `DecisionNodeComponent`), Ergebniszeile „Nicht geprüft – Grundtatbestand
+  nicht erfüllt/ noch offen".
 - ODER-Gruppen können `paths` tragen (Alternative mit mehreren Merkmalen, z. B.
-  § 250 Abs. 2 Nr. 2 = Werkzeug nach Abs. 1 Nr. 2 + Verwendung, Abs. 2 Nr. 3 =
-  Bandenraub + Waffe) und `excludedBy` (Ausschlussmerkmal, z. B. § 243 Abs. 2
-  StGB). Ausgeschlossene Merkmale sind keine Fehler (`modifierCheckIds`).
-  `setId` gruppiert Stufen (§ 250 Abs. 1/Abs. 2).
+  § 250 Abs. 2 Nr. 2 = Bandenraub nach Abs. 1 Nr. 2 + Waffe) und `excludedBy`
+  (Ausschlussmerkmal, z. B. § 243 Abs. 2 StGB). Ausgeschlossene Merkmale sind
+  keine Fehler (`modifierCheckIds`). `setId` gruppiert Stufen
+  (§ 250 Abs. 1/Abs. 2).
 - Ein verneintes Merkmal einer **erfüllten** ODER-Gruppe ist keine fehlende
   Voraussetzung und erscheint nicht in den `reasons`. Der Ergebnisstatus der
   Zusatzmerkmale steht in `qualificationStatus` (nicht
@@ -176,9 +186,16 @@ Rules:
 - Die Sammelgruppe `SONSTIGE` ist kein Deliktsstamm: `unexaminedFamilyDelicts`
   liefert dort nichts, sonst listet der Hinweis „Weitere Deliktsformen" alle
   Delikte der Gruppe auf.
-- § 250 StGB wird nach der geltenden Gesetzesfassung nummeriert (Abs. 1 Nr. 1–4,
-  Abs. 2 Nr. 1–4; keine Buchstaben). Die Norm steht nicht in der Knowledge Base,
-  der Hinweis benennt das.
+- §§ 243, 244, 250 StGB folgen der amtlichen Gliederung, nie einer erfundenen
+  Nummerierung. § 243: Abs. 1 Nr. 1–7 (Nr. 1 mit den vier Begehungsweisen
+  Einbrechen/Einsteigen/falscher Schlüssel/Verborgenhalten), Abs. 2 als
+  Ausschlussmerkmal, Abs. 3 Strafrahmen. § 244: Abs. 1 Nr. 1 Buchst. a/b, Nr. 2,
+  Nr. 3 (Wohnungseinbruchdiebstahl, vier Begehungsweisen); Abs. 2 (Versuch),
+  Abs. 3 (minder schwerer Fall), Abs. 4 (dauerhaft genutzte Privatwohnung) sind
+  Hinweise, keine Prüfmerkmale. § 250: Abs. 1 Nr. 1 Buchst. a–c + Nr. 2,
+  Abs. 2 Nr. 1, Nr. 2, Nr. 3 Buchst. a/b; Abs. 3 ist Strafzumessungsregel.
+  „Werkzeug verwendet" ist **kein** Abs.-2-Fall (nur Abs. 1 Nr. 1 Buchst. b).
+  Die Normen stehen nicht in der Knowledge Base, die Hinweise benennen das.
 - Deliktsspezifische Rechtswidrigkeitsmerkmale stehen in `wrongfulness`
   (§ 240 Abs. 2, § 253 Abs. 2 StGB), nicht im Tatbestand. Sie blockieren Stufe
   3, solange sie offen sind; bei Verneinung lautet das Ergebnis
@@ -204,12 +221,15 @@ Rules:
 - Tests: `core/rules/delict-structure-engine.spec.ts`,
   `core/rules/delict-structure-corrections.spec.ts` (Fachprüfungs-Korrekturen),
   `core/rules/delict-structure-consistency.spec.ts` (Katalogkonsistenz),
+  `core/rules/delict-structure-243-244-250.spec.ts` (Rechtsprüfung der
+  §§ 243/244/250 StGB inkl. der sieben § 243-Konstellationen),
   `core/rules/delict-structure-e2e.spec.ts` (Durchlauf über den Service),
   `core/services/delict-structure.service.spec.ts`,
   `features/deliktsaufbau/deliktsaufbau.component.spec.ts`.
 - Fachprüfung und Korrekturen sind in `docs/fachpruefung-deliktsaufbau.md`,
-  `docs/fachpruefung-deliktsaufbau-korrekturen.md` und
-  `docs/fachpruefung-deliktsaufbau-nachtrag.md` dokumentiert.
+  `docs/fachpruefung-deliktsaufbau-korrekturen.md`,
+  `docs/fachpruefung-deliktsaufbau-nachtrag.md` und
+  `docs/fachpruefung-deliktsaufbau-phase-3.md` dokumentiert.
 
 ## Testing notes
 

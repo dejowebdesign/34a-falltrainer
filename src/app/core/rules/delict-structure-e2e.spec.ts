@@ -182,7 +182,7 @@ describe('Deliktsaufbau – Durchlauf über den Service', () => {
     expect(service.assessment()?.extension?.id).toBe('qual-250-abs2');
   });
 
-  it('stuft § 250 über das verwendete Werkzeug in Absatz 2 ein', () => {
+  it('stuft § 250 über den Bandenraub mit Waffe in Absatz 2 ein', () => {
     service.selectDelict('raub-250');
     answerAll('raub-250', 'NEIN', {
       'obj-fremde-sache': 'JA',
@@ -192,11 +192,28 @@ describe('Deliktsaufbau – Durchlauf über den Service', () => {
       'subj-vorsatz': 'JA',
       'subj-zueignungsabsicht': 'JA',
       'subj-zueignung-rechtswidrig': 'JA',
-      'qual-250-werkzeug': 'JA',
-      'qual-250-werkzeug-verwendet': 'JA',
+      'qual-250-bande': 'JA',
+      'qual-250-bande-waffe': 'JA',
     });
     finishRun();
     expect(service.assessment()?.extension?.id).toBe('qual-250-abs2');
+  });
+
+  it('bleibt bei § 250 auf Absatz 1, wenn der Bandenraub ohne Waffe begangen wird', () => {
+    service.selectDelict('raub-250');
+    answerAll('raub-250', 'NEIN', {
+      'obj-fremde-sache': 'JA',
+      'obj-wegnahme': 'JA',
+      'obj-noetigungsmittel': 'JA',
+      'obj-finalzusammenhang': 'JA',
+      'subj-vorsatz': 'JA',
+      'subj-zueignungsabsicht': 'JA',
+      'subj-zueignung-rechtswidrig': 'JA',
+      'qual-250-bande': 'JA',
+      'qual-250-bande-waffe': 'NEIN',
+    });
+    finishRun();
+    expect(service.assessment()?.extension?.id).toBe('qual-250-abs1');
   });
 
   it('bleibt bei § 250 auf Absatz 1, wenn das Werkzeug nur mitgeführt wird', () => {
@@ -234,21 +251,46 @@ describe('Deliktsaufbau – Durchlauf über den Service', () => {
     expect(reasons).toContain('§ 242 Abs. 1 StGB');
   });
 
-  it('weist das Zusatzmerkmal auch dann als erfüllt aus, wenn der Grundtatbestand fehlt', () => {
+  it('weist das Zusatzmerkmal nicht als erfüllt aus, wenn der Grundtatbestand fehlt', () => {
     service.selectDelict('diebstahl-243');
     answerAll('diebstahl-243', 'NEIN', {
       'rb-243-einbruch': 'JA',
       'rb-243-nicht-geringwertig': 'JA',
     });
-    expect(service.assessment()?.base?.status).toBe('NICHT_ERFUELLT');
-    expect(service.assessment()?.qualificationStatus).toBe('ERFUELLT');
+    const assessment = service.assessment()!;
+    expect(assessment.base?.status).toBe('NICHT_ERFUELLT');
+    expect(assessment.qualificationBlocked).toBeTrue();
+    expect(assessment.qualificationStatus).toBeUndefined();
+    expect(assessment.outcome).toBe('KEIN_TATBESTAND');
+    expect(assessment.reasons.join(' ')).toContain('setzen einen erfüllten Diebstahl');
   });
 
   it('lässt das Zusatzmerkmal offen, solange Alternativen unbeantwortet sind', () => {
     service.selectDelict('diebstahl-243');
-    service.answerTatbestand('obj-fremde-sache', 'JA');
-    service.answerTatbestand('rb-243-einbruch', 'NEIN');
-    expect(service.assessment()?.qualificationStatus).toBe('OFFEN');
+    for (const id of [
+      'obj-fremde-sache',
+      'obj-wegnahme',
+      'subj-vorsatz',
+      'subj-zueignungsabsicht',
+      'subj-zueignung-rechtswidrig',
+    ]) {
+      service.answerTatbestand(id, 'JA');
+    }
+    for (const id of [
+      'rb-243-einbruch',
+      'rb-243-behaeltnis',
+      'rb-243-gewerbsmaessig',
+      'rb-243-religioes',
+      'rb-243-bedeutung',
+      'rb-243-hilflosigkeit',
+      'rb-243-nicht-geringwertig',
+    ]) {
+      service.answerTatbestand(id, 'NEIN');
+    }
+    const assessment = service.assessment()!;
+    expect(assessment.base?.status).toBe('ERFUELLT');
+    expect(assessment.qualificationBlocked).toBeFalse();
+    expect(assessment.qualificationStatus).toBe('OFFEN');
   });
 
   it('nennt bei Delikten der Sammelgruppe keine „weiteren Deliktsformen“', () => {

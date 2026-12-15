@@ -141,6 +141,11 @@ const diebstahl243: DelictDefinition = {
   examNote:
     'Prüfungsrelevant: Einbruchdiebstahl, besonders gesicherte Sachen und der Diebstahl unter Ausnutzung einer Hilflosigkeit. Wichtig ist die Abgrenzung zur Qualifikation nach § 244 StGB.',
   baseDelictId: 'diebstahl',
+  hints: [
+    'Liegt ein Regelbeispiel vor, erhöht sich der Strafrahmen des § 242 StGB auf Freiheitsstrafe von drei Monaten bis zu zehn Jahren (§ 243 Abs. 1 Satz 2 StGB).',
+    'Nach § 243 Abs. 2 StGB ist ein besonders schwerer Fall bei einer geringwertigen Sache ausgeschlossen; das gilt nicht für Nr. 7 (Waffen, Kriegswaffen, Sprengstoff).',
+    'Absatz 3 (minder schwerer Fall: Freiheitsstrafe von einem Jahr bis zu zehn Jahren) ist eine Strafzumessungsregel und nicht gesondert abgebildet.',
+  ],
   groups: [
     {
       id: 'rb-243',
@@ -255,6 +260,12 @@ const diebstahl244: DelictDefinition = {
   examNote:
     'Prüfungsrelevant: Waffe oder gefährliches Werkzeug muss nur bei sich geführt werden – ein Einsatz ist nicht erforderlich.',
   baseDelictId: 'diebstahl',
+  hints: [
+    'Absatz 1 Nr. 1 Buchst. a und b sowie Nr. 2 und Nr. 3 sind Alternativen; eine von ihnen genügt.',
+    'Absatz 2: Der Versuch ist strafbar. Absatz 3: In minder schweren Fällen des Absatzes 1 Nr. 1 bis 3 beträgt die Strafe drei Monate bis fünf Jahre. Beides ist nicht als eigenes Merkmal abgebildet.',
+    'Absatz 4: Betrifft der Wohnungseinbruchdiebstahl nach Absatz 1 Nr. 3 eine dauerhaft genutzte Privatwohnung, beträgt die Strafe ein Jahr bis zehn Jahre. Die Abgrenzung zu Absatz 1 Nr. 3 ist eine Strafzumessungsfrage und deshalb nicht als eigenes Prüfmerkmal abgebildet.',
+    'Der Wortlaut des § 244 StGB ist in der Knowledge Base nicht enthalten; die Gliederung folgt der amtlichen Gesetzesfassung.',
+  ],
   groups: [
     {
       id: 'qual-244',
@@ -292,9 +303,10 @@ const diebstahl244: DelictDefinition = {
     obj({
       id: 'qual-244-wohnung',
       label: 'Wohnungseinbruchdiebstahl',
-      question: 'Ist der Täter zur Ausführung in eine Wohnung eingebrochen, eingestiegen, mit einem falschen Schlüssel eingedrungen oder hat er sich in der Wohnung verborgen gehalten?',
+      question:
+        'Ist der Täter zur Ausführung der Tat in eine Wohnung eingebrochen, eingestiegen, mit einem falschen Schlüssel oder einem anderen nicht zur ordnungsmäßigen Öffnung bestimmten Werkzeug eingedrungen oder hat er sich in der Wohnung verborgen gehalten?',
       explanation:
-        '§ 244 Abs. 1 Nr. 3 StGB; bei einer dauerhaft genutzten Privatwohnung gilt nach § 244 Abs. 4 StGB ein erhöhter Strafrahmen.',
+        '§ 244 Abs. 1 Nr. 3 StGB: Erfasst sind vier Begehungsweisen – Einbrechen, Einsteigen, Eindringen mit falschem Schlüssel oder anderem nicht zur ordnungsmäßigen Öffnung bestimmten Werkzeug und das Verborgenhalten in der Wohnung. Handelt es sich um eine dauerhaft genutzte Privatwohnung, gilt nach § 244 Abs. 4 StGB der Strafrahmen von einem Jahr bis zehn Jahren.',
       norm: '§ 244 Abs. 1 Nr. 3 StGB',
       group: 'qual-244',
     }),
@@ -454,10 +466,10 @@ const raub250: DelictDefinition = {
     'Prüfungsrelevant: Waffe oder gefährliches Werkzeug, Bandenraub und die Gefahr schwerer Gesundheitsschädigung. Absatz 1 und Absatz 2 sind getrennt zu prüfen.',
   baseDelictId: 'raub',
   hints: [
-    'Bandenraub (§ 250 Abs. 1 Nr. 4 StGB) und das Verwenden einer Waffe (§ 250 Abs. 2 Nr. 1 StGB) werden getrennt geprüft. Treffen beide zu, ist Absatz 2 einschlägig.',
-    'Absatz 2 Nr. 3 setzt einen Bandenraub voraus, bei dem ein Beteiligter eine Waffe oder ein gefährliches Werkzeug bei sich führt.',
-    'Minder schwere Fälle nach § 250 Abs. 3 StGB sind nicht gesondert abgebildet.',
-    'Der Wortlaut des § 250 StGB ist in der Knowledge Base nicht enthalten; die Gliederung folgt der geltenden Gesetzesfassung.',
+    'Absatz 1 (Nr. 1 Buchst. a bis c und Nr. 2) und Absatz 2 (Nr. 1 bis 3) werden getrennt geprüft. Beide Absätze setzen einen Raub nach § 249 StGB voraus.',
+    'Absatz 2 Nr. 2 setzt den Bandenraub nach Absatz 1 Nr. 2 voraus und verlangt eine Waffe; ein anderes gefährliches Werkzeug genügt dort nicht.',
+    'Absatz 3 (minder schwerer Fall: Freiheitsstrafe von einem Jahr bis zu zehn Jahren) ist eine Strafzumessungsregel und nicht gesondert abgebildet.',
+    'Der Wortlaut des § 250 StGB ist in der Knowledge Base nicht enthalten; die Gliederung folgt der amtlichen Gesetzesfassung.',
   ],
   groups: [
     {
@@ -475,9 +487,9 @@ const raub250: DelictDefinition = {
       note: 'Mindestens eine Variante des Absatzes 2 muss vorliegen (Freiheitsstrafe nicht unter fünf Jahren).',
       paths: [
         { ids: ['qual-250-waffe-verwendet'] },
-        { ids: ['qual-250-werkzeug', 'qual-250-werkzeug-verwendet'] },
         { ids: ['qual-250-bande', 'qual-250-bande-waffe'] },
-        { ids: ['qual-250-gesundheitsschaden'] },
+        { ids: ['qual-250-misshandlung'] },
+        { ids: ['qual-250-todesgefahr'] },
       ],
     },
   ],
@@ -501,70 +513,74 @@ const raub250: DelictDefinition = {
     obj({
       id: 'qual-250-waffe-bei-sich',
       label: 'Waffe oder gefährliches Werkzeug bei sich geführt',
-      question: 'Führte der Täter oder ein anderer Beteiligter am Raub eine Waffe oder ein anderes gefährliches Werkzeug bei sich?',
-      explanation: '§ 250 Abs. 1 Nr. 1 StGB – Mindeststrafe drei Jahre.',
-      norm: '§ 250 Abs. 1 Nr. 1 StGB',
+      question:
+        'Führte der Täter oder ein anderer Beteiligter am Raub eine Waffe oder ein anderes gefährliches Werkzeug bei sich?',
+      explanation: '§ 250 Abs. 1 Nr. 1 Buchst. a StGB – Mindeststrafe drei Jahre.',
+      norm: '§ 250 Abs. 1 Nr. 1 Buchst. a StGB',
       group: 'qual-250-abs1',
     }),
     obj({
       id: 'qual-250-werkzeug',
-      label: 'Werkzeug oder Mittel zur Überwindung von Widerstand',
-      question: 'Führte der Täter ein Werkzeug oder Mittel bei sich, um Widerstand durch Gewalt oder Drohung zu überwinden?',
-      explanation: '§ 250 Abs. 1 Nr. 2 StGB.',
-      norm: '§ 250 Abs. 1 Nr. 2 StGB',
+      label: 'Sonstiges Werkzeug oder Mittel zur Überwindung von Widerstand',
+      question:
+        'Führte der Täter oder ein anderer Beteiligter am Raub sonst ein Werkzeug oder Mittel bei sich, um den Widerstand einer anderen Person durch Gewalt oder Drohung mit Gewalt zu verhindern oder zu überwinden?',
+      explanation:
+        '§ 250 Abs. 1 Nr. 1 Buchst. b StGB: Das Werkzeug oder Mittel muss nicht gefährlich sein; es muss aber zum Überwinden von Widerstand mitgeführt werden.',
+      norm: '§ 250 Abs. 1 Nr. 1 Buchst. b StGB',
       group: 'qual-250-abs1',
     }),
     obj({
       id: 'qual-250-gesundheitsgefahr',
       label: 'Gefahr einer schweren Gesundheitsschädigung',
-      question: 'Wurde eine andere Person durch die Tat in die Gefahr einer schweren Gesundheitsschädigung gebracht?',
-      explanation: '§ 250 Abs. 1 Nr. 3 StGB.',
-      norm: '§ 250 Abs. 1 Nr. 3 StGB',
+      question:
+        'Wurde eine andere Person durch die Tat in die Gefahr einer schweren Gesundheitsschädigung gebracht?',
+      explanation:
+        '§ 250 Abs. 1 Nr. 1 Buchst. c StGB: Es genügt die konkrete Gefahr; ein Erfolg muss nicht eingetreten sein.',
+      norm: '§ 250 Abs. 1 Nr. 1 Buchst. c StGB',
       group: 'qual-250-abs1',
     }),
     obj({
       id: 'qual-250-bande',
       label: 'Bandenraub',
-      question: 'Beging der Täter den Raub als Mitglied einer Bande unter Mitwirkung eines anderen Bandenmitglieds?',
-      explanation: '§ 250 Abs. 1 Nr. 4 StGB.',
-      norm: '§ 250 Abs. 1 Nr. 4 StGB',
+      question:
+        'Beging der Täter den Raub als Mitglied einer Bande, die sich zur fortgesetzten Begehung von Raub oder Diebstahl verbunden hat, unter Mitwirkung eines anderen Bandenmitglieds?',
+      explanation: '§ 250 Abs. 1 Nr. 2 StGB.',
+      norm: '§ 250 Abs. 1 Nr. 2 StGB',
       group: 'qual-250-abs1',
     }),
     obj({
       id: 'qual-250-waffe-verwendet',
       label: 'Waffe oder gefährliches Werkzeug verwendet',
       question: 'Wurde bei der Tat eine Waffe oder ein anderes gefährliches Werkzeug verwendet?',
-      explanation: '§ 250 Abs. 2 Nr. 1 StGB – Mindeststrafe fünf Jahre.',
-      norm: '§ 250 Abs. 2 Nr. 1 StGB',
-      group: 'qual-250-abs2',
-    }),
-    obj({
-      id: 'qual-250-werkzeug-verwendet',
-      label: 'Werkzeug oder Mittel zur Überwindung von Widerstand verwendet',
-      question:
-        'Wurde das Werkzeug oder Mittel, das der Täter nach § 250 Abs. 1 Nr. 2 StGB bei sich führte, bei der Tat verwendet?',
       explanation:
-        '§ 250 Abs. 2 Nr. 2 StGB erfasst das Verwenden des Werkzeugs oder Mittels im Fall des Absatzes 1 Nr. 2. Das bloße Bei-sich-Führen bleibt Absatz 1.',
-      norm: '§ 250 Abs. 2 Nr. 2 StGB',
+        '§ 250 Abs. 2 Nr. 1 StGB – Mindeststrafe fünf Jahre. Das Verwenden ist mehr als das Bei-sich-Führen nach Absatz 1 Nr. 1 Buchst. a.',
+      norm: '§ 250 Abs. 2 Nr. 1 StGB',
       group: 'qual-250-abs2',
     }),
     obj({
       id: 'qual-250-bande-waffe',
       label: 'Bandenraub mit Waffe',
       question:
-        'Führte bei einem Bandenraub der Täter oder ein anderer Beteiligter eine Waffe oder ein anderes gefährliches Werkzeug bei sich?',
+        'Führte im Fall des Bandenraubs nach Absatz 1 Nr. 2 der Täter oder ein anderer Beteiligter eine Waffe bei sich?',
       explanation:
-        '§ 250 Abs. 2 Nr. 3 StGB: Bandenraub, bei dem der Täter oder ein anderer Beteiligter eine Waffe oder ein anderes gefährliches Werkzeug bei sich führt.',
-      norm: '§ 250 Abs. 2 Nr. 3 StGB',
+        '§ 250 Abs. 2 Nr. 2 StGB: Erfasst nur den Bandenraub nach Absatz 1 Nr. 2, bei dem eine Waffe (nicht bloß ein gefährliches Werkzeug) bei sich geführt wird.',
+      norm: '§ 250 Abs. 2 Nr. 2 StGB',
       group: 'qual-250-abs2',
     }),
     obj({
-      id: 'qual-250-gesundheitsschaden',
-      label: 'Schwere Gesundheitsschädigung verursacht',
-      question: 'Hat die Tat eine schwere Gesundheitsschädigung einer anderen Person verursacht?',
-      explanation:
-        '§ 250 Abs. 2 Nr. 4 StGB verlangt die tatsächliche schwere Gesundheitsschädigung, nicht nur die Gefahr nach Absatz 1 Nr. 3.',
-      norm: '§ 250 Abs. 2 Nr. 4 StGB',
+      id: 'qual-250-misshandlung',
+      label: 'Körperlich schwere Misshandlung',
+      question: 'Wurde eine andere Person bei der Tat körperlich schwer misshandelt?',
+      explanation: '§ 250 Abs. 2 Nr. 3 Buchst. a StGB.',
+      norm: '§ 250 Abs. 2 Nr. 3 Buchst. a StGB',
+      group: 'qual-250-abs2',
+    }),
+    obj({
+      id: 'qual-250-todesgefahr',
+      label: 'Gefahr des Todes',
+      question: 'Wurde eine andere Person durch die Tat in die Gefahr des Todes gebracht?',
+      explanation: '§ 250 Abs. 2 Nr. 3 Buchst. b StGB.',
+      norm: '§ 250 Abs. 2 Nr. 3 Buchst. b StGB',
       group: 'qual-250-abs2',
     }),
     ...diebstahlSubjektiv,

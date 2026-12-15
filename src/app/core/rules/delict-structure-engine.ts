@@ -217,7 +217,8 @@ export function evaluateCandidates(delict: DelictDefinition, answers: AnswerMap)
         candidate.id !== delict.id &&
         candidate.id !== delict.baseDelictId &&
         candidate.kind !== 'STRAFVERFOLGUNG' &&
-        candidate.kind !== 'PRIVILEGIERUNG',
+        candidate.kind !== 'PRIVILEGIERUNG' &&
+        candidate.kind !== 'REGELBEISPIEL',
     )
     .map((candidate) => ({ delict: candidate, status: evaluateDelict(candidate, answers).status }))
     .filter((candidate) => candidate.status === 'ERFUELLT');
@@ -338,7 +339,7 @@ function statusOfGroups(groups: readonly GroupEvaluation[]): CheckStatus | undef
   return 'NICHT_ERFUELLT';
 }
 
-function failedLabels(evaluation: DelictEvaluation): string[] {
+function failedLabels(evaluation: DelictEvaluation, exclude?: Set<string>): string[] {
   const modifier = new Set(evaluation.objektiv.modifierCheckIds);
   // Verneinte Alternativen einer bereits erfüllten Gruppe sind keine offene Voraussetzung.
   const satisfiedGroups = new Set(
@@ -351,6 +352,7 @@ function failedLabels(evaluation: DelictEvaluation): string[] {
       (entry) =>
         entry.status === 'NICHT_ERFUELLT' &&
         !entry.check.optional &&
+        !exclude?.has(entry.check.id) &&
         !modifier.has(entry.check.id) &&
         !(entry.check.group && satisfiedGroups.has(entry.check.group)),
     )
@@ -359,27 +361,42 @@ function failedLabels(evaluation: DelictEvaluation): string[] {
     .filter((entry) => entry.status === 'NICHT_ERFUELLT')
     .map((entry) => `${entry.check.label} (${entry.check.norm})`);
   const groupFailures = evaluation.objektiv.groups
-    .filter((group) => group.status === 'NICHT_ERFUELLT')
+    .filter((group) => group.status === 'NICHT_ERFUELLT' && !exclude?.has(group.group.id))
     .map((group) => group.group.label);
   return [...objektiv, ...subjektiv, ...groupFailures];
 }
 
-function openLabels(evaluation: DelictEvaluation): string[] {
+function openLabels(evaluation: DelictEvaluation, exclude?: Set<string>): string[] {
   const modifier = new Set(evaluation.objektiv.modifierCheckIds);
   return [
     ...evaluation.objektiv.checks
       .filter(
         (entry) =>
-          entry.status === 'OFFEN' && !entry.check.optional && !modifier.has(entry.check.id),
+          entry.status === 'OFFEN' &&
+          !entry.check.optional &&
+          !modifier.has(entry.check.id) &&
+          !exclude?.has(entry.check.id),
       )
       .map((entry) => entry.check.label),
     ...evaluation.subjektiv.checks
-      .filter((entry) => entry.status === 'OFFEN')
+      .filter((entry) => entry.status === 'OFFEN' && !exclude?.has(entry.check.id))
       .map((entry) => entry.check.label),
     ...evaluation.objektiv.groups
-      .filter((group) => group.status === 'OFFEN')
+      .filter((group) => group.status === 'OFFEN' && !exclude?.has(group.group.id))
       .map((group) => group.group.label),
   ];
+}
+
+/**
+ * IDs der Zusatzmerkmale (Gruppen und ihre Prüfknoten) eines Delikts, das auf
+ * einem Grunddelikt aufbaut. Leer, wenn das Delikt keine Gruppen hat.
+ */
+export function qualificationCheckIds(delict: DelictDefinition): Set<string> {
+  const groups = delict.groups ?? [];
+  return new Set([
+    ...groups.map((group) => group.id),
+    ...delict.checks.filter((check) => groups.some((group) => group.id === check.group)).map((check) => check.id),
+  ]);
 }
 
 /** Vollständige Prüfung eines Delikts über alle drei Stufen. */
@@ -414,10 +431,15 @@ export function assessDelict(
     !justificationOpen;
   const guilt = guiltReached ? evaluateGuilt(guiltAnswers, excuseId, excuseAnswers) : undefined;
 
-  const qualificationStatus = statusOfGroups([
-    ...evaluation.objektiv.groups,
-    ...evaluation.subjektiv.groups,
-  ]);
+  // Zusatzmerkmale (Regelbeispiel, Qualifikation) setzen einen erfüllten
+  // Grundtatbestand voraus; ohne ihn werden sie nicht bewertet.
+  const qualificationBlocked = !!base && base.status !== 'ERFUELLT';
+  const qualificationStatus = qualificationBlocked
+    ? undefined
+    : statusOfGroups([...evaluation.objektiv.groups, ...evaluation.subjektiv.groups]);
+  // Ohne Grundtatbestand werden die Zusatzmerkmale nicht geprüft; sie dürfen
+  // deshalb auch nicht als verneint oder offen begründet werden.
+  const qualificationIds = qualificationBlocked ? qualificationCheckIds(delict) : undefined;
 
   // Bei mehreren erfüllten Stufen gilt die höhere (zuletzt definierte) Qualifikation.
   const extension = [...(delict.groups ?? [])].reverse().find(
@@ -433,7 +455,7 @@ export function assessDelict(
 
   let outcome: AssessmentOutcome;
   if (evaluation.status === 'NICHT_ERFUELLT') {
-    const failed = failedLabels(evaluation);
+    const failed = failedLabels(evaluation, qualificationIds);
     const extensionFails =
       base?.status === 'ERFUELLT' &&
       (delict.kind === 'QUALIFIKATION' ||
@@ -455,8 +477,12 @@ export function assessDelict(
           `Der Grundtatbestand (${base.delict.label}, ${base.delict.paragraph}) ist erfüllt. Die zusätzlichen Voraussetzungen der Qualifikation nach ${delict.paragraph} liegen nicht vor.`,
         );
       }
-      if (failed.length > 0) {
-        reasons.push(`Nicht erfüllt sind: ${failed.join(', ')}.`);
+      // Die Gruppen selbst sind das Zusatzmerkmal; genannt werden nur die
+      // einzelnen Voraussetzungen, die nicht vorliegen.
+      const ownGroupLabels = new Set((delict.groups ?? []).map((group) => group.label));
+      const missing = failed.filter((label) => !ownGroupLabels.has(label));
+      if (missing.length > 0) {
+        reasons.push(`Nicht erfüllt sind: ${missing.join(', ')}.`);
       }
     } else {
       outcome = 'KEIN_TATBESTAND';
@@ -469,6 +495,7 @@ export function assessDelict(
         reasons.push(
           `Auch der Grundtatbestand (${base.delict.label}, ${base.delict.paragraph}) ist nach den Angaben nicht erfüllt.`,
         );
+        reasons.push(blockedQualificationReason(delict, base));
       }
       if (delict.negligence.available && delict.negligence.norm) {
         notes.push(
@@ -478,7 +505,12 @@ export function assessDelict(
     }
   } else if (evaluation.status === 'OFFEN') {
     outcome = 'OFFEN';
-    const open = openLabels(evaluation);
+    const open = openLabels(evaluation, qualificationIds);
+    if (qualificationBlocked && base) {
+      notes.push(
+        `${delict.paragraph} wird erst geprüft, wenn der Grundtatbestand (${base.delict.label}, ${base.delict.paragraph}) feststeht.`,
+      );
+    }
     reasons.push(
       open.length > 0
         ? `Eine abschließende Bewertung ist nicht möglich, da mindestens eine erforderliche Voraussetzung noch unbekannt ist: ${open.join(', ')}.`
@@ -572,6 +604,7 @@ export function assessDelict(
     evaluation,
     base,
     qualificationStatus,
+    qualificationBlocked,
     candidates,
     wrongfulness,
     extension,
@@ -585,10 +618,25 @@ export function assessDelict(
   };
 }
 
+/**
+ * Begründung, warum ein Regelbeispiel oder eine Qualifikation ohne erfüllten
+ * Grundtatbestand nicht als erfüllt dargestellt werden darf.
+ */
+function blockedQualificationReason(delict: DelictDefinition, base: DelictEvaluation): string {
+  const grunddelikt = `${base.delict.label} (${base.delict.paragraph})`;
+  if (delict.kind === 'REGELBEISPIEL') {
+    return `Die Regelbeispiele des ${delict.paragraph} setzen einen erfüllten ${grunddelikt} voraus. Ohne Grundtatbestand wird ${delict.paragraph} nicht geprüft; ein bejahtes Regelbeispiel begründet keinen eigenen Diebstahl.`;
+  }
+  if (delict.kind === 'QUALIFIKATION') {
+    return `Die Qualifikation nach ${delict.paragraph} setzt einen erfüllten ${grunddelikt} voraus. Ohne Grundtatbestand wird sie nicht geprüft.`;
+  }
+  return `${delict.paragraph} setzt einen erfüllten ${grunddelikt} voraus und wird ohne ihn nicht geprüft.`;
+}
+
 export function headlineFor(outcome: AssessmentOutcome, delict: DelictDefinition): string {
   const headlines: Record<AssessmentOutcome, string> = {
     STRAFBAR: `Strafbarkeit nach ${delict.paragraph} grundsätzlich gegeben`,
-    KEIN_TATBESTAND: 'Keine Strafbarkeit wegen fehlenden Tatbestands',
+    KEIN_TATBESTAND: missingTatbestandHeadline(delict),
     GRUNDTATBESTAND:
       delict.kind === 'REGELBEISPIEL'
         ? `Grundtatbestand erfüllt – kein besonders schwerer Fall nach ${delict.paragraph}`
@@ -602,6 +650,13 @@ export function headlineFor(outcome: AssessmentOutcome, delict: DelictDefinition
     OFFEN: 'Prüfung nicht abschließend möglich',
   };
   return headlines[outcome];
+}
+
+/** Überschrift, wenn der Tatbestand fehlt – Regelbeispiele nennen den Grundtatbestand. */
+function missingTatbestandHeadline(delict: DelictDefinition): string {
+  if (delict.kind !== 'REGELBEISPIEL') return 'Keine Strafbarkeit wegen fehlenden Tatbestands';
+  const base = getDelict(delict.baseDelictId ?? null);
+  return `Kein ${base?.label ?? 'Grundtatbestand'} – ${delict.paragraph} nicht prüfbar`;
 }
 
 /** Fortschritt der Prüfung in Prozent (für die Fortschrittsanzeige). */

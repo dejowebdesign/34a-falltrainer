@@ -20,9 +20,9 @@ interface AnswerOption {
   template: `
     <article
       class="node"
-      [class.node--ok]="status() === 'ERFUELLT'"
-      [class.node--no]="status() === 'NICHT_ERFUELLT' && !badge()"
-      [class.node--info]="status() === 'NICHT_ERFUELLT' && !!badge()"
+      [class.node--ok]="status() === 'ERFUELLT' && !blocked()"
+      [class.node--no]="status() === 'NICHT_ERFUELLT' && !badge() && !blocked()"
+      [class.node--info]="(status() === 'NICHT_ERFUELLT' && !!badge()) || blocked()"
       [class.node--open]="status() === 'OFFEN' && !!answer()"
       [class.node--active]="active()"
       [class.node--dimmed]="dimmed()"
@@ -261,6 +261,8 @@ export class DecisionNodeComponent {
 
   /** Verneinte Alternative einer erfüllten Gruppe: sachlich neutral darstellen. */
   readonly dimmed = input(false);
+  /** Zusatzmerkmal, das ohne erfüllten Grundtatbestand nicht geprüft wird. */
+  readonly blocked = input(false);
 
   /**
    * Kennzeichnung als Zusatz- oder Ausschlussmerkmal. Ein "Nein" wird dann
@@ -281,6 +283,7 @@ export class DecisionNodeComponent {
   ];
 
   readonly stateIcon = computed(() => {
+    if (this.blocked()) return 'remove_circle_outline';
     if (!this.answer()) return 'radio_button_unchecked';
     switch (this.status()) {
       case 'ERFUELLT':
