@@ -20,7 +20,7 @@ Grundsätze der Korrektur:
 | B1 | `rb-243-bedeutung` (Nr. 5) fragt jetzt nach einer Sache, die sich in einer allgemein zugänglichen Sammlung befindet oder öffentlich ausgestellt ist. Knowledge Base `legal-norms.data.ts` (stgb-243) auf den amtlichen Wortlaut inkl. Nr. 5–7 und Abs. 2 aktualisiert. |
 | B2 | Neue Prüfmerkmale `rb-243-hilflosigkeit` (Nr. 6) und `rb-243-waffe` (Nr. 7) in der ODER-Gruppe `rb-243`. |
 | B3 | Neues Ausschlussmerkmal `rb-243-nicht-geringwertig` (§ 243 Abs. 2 StGB) mit `paths`/`excludedBy`: Es schließt nur die Regelbeispiele Nr. 1–6 aus, ist selbst kein Pflichtmerkmal und wird im Ergebnis nicht als Fehler geführt (`modifierCheckIds`). |
-| B4 | § 250 in die Gruppen `qual-250-abs1` und `qual-250-abs2` geteilt (`setId: 'qual-250'`); Abs. 2 Nr. 2 verlangt über `paths` den Bandenraub (Nr. 1) und eine Waffe. Die erfüllte Stufe erscheint als `extension` im Ergebnis („§ 250 Abs. 1 StGB" / „§ 250 Abs. 2 StGB"), bei beiden die höhere. |
+| B4 | § 250 in die Gruppen `qual-250-abs1` und `qual-250-abs2` geteilt (`setId: 'qual-250'`). Die erfüllte Stufe erscheint als `extension` im Ergebnis („§ 250 Abs. 1 StGB" / „§ 250 Abs. 2 StGB"), bei beiden die höhere. Die Gliederung der Nummern wurde im Nachtrag (`fachpruefung-deliktsaufbau-nachtrag.md`) auf die geltende Gesetzesfassung umgestellt. |
 | B5 | § 266 hat jetzt vier Merkmale und zwei Pfade: Missbrauch setzt `obj-befugnis` voraus, die Pflichtverletzung `obj-pflicht` (`paths` der Gruppe `untreue-form`). |
 | B6 | `evaluateGuilt` wertet § 20 nur bei **beiden** bejahten Voraussetzungen als Schuldunfähigkeit; eine unbekannte Voraussetzung führt zu `OFFEN` (Ergebnis „Offen"). Zusätzlich prüft `assessDelict` die Schuld nur, wenn sie überhaupt erreicht ist (`guiltReached`), sonst ist `assessment.guilt` nicht gesetzt. |
 | B7 | Neues Ergebnis `GRUNDTATBESTAND` („Grundtatbestand erfüllt – …") für § 243, § 244, § 250 und § 248a, wenn der Grundtatbestand erfüllt ist, das Zusatzmerkmal aber nicht. `assessment.base` liefert das Grunddelikt, `reasons` nennen es ausdrücklich, die Ergebnisliste zeigt „Grundtatbestand" und „Zusatzmerkmal" getrennt. |
@@ -104,7 +104,9 @@ erfolgreich.
   der Knowledge Base; die Merkmale sind mit Normbezug, aber ohne abgedruckten
   Gesetzestext hinterlegt (keine Erfindung von Wortlaut).
 - § 250: Die Prüfung unterscheidet Abs. 1 und Abs. 2; die Nummern innerhalb der
-  Absätze bleiben als Einzelmerkmale in einer ODER-Gruppe.
+  Absätze bleiben als Einzelmerkmale in einer ODER-Gruppe. Die Nummerierung
+  folgt seit dem Nachtrag der geltenden Gesetzesfassung (siehe
+  `fachpruefung-deliktsaufbau-nachtrag.md`).
 - Die Rechtswidrigkeitsebene ist derzeit nur für § 240 und § 253 StGB belegt;
   weitere Delikte mit Rechtswidrigkeitsmerkmalen sind im Prüfungsstoff nicht
   enthalten.

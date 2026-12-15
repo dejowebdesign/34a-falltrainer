@@ -272,6 +272,11 @@ export interface DelictAssessment {
   wrongfulness?: LevelEvaluation;
   /** Erfüllte Qualifikationsstufe (z. B. § 250 Abs. 2 StGB). */
   extension?: CheckGroup;
+  /**
+   * Status der Zusatzmerkmale (Regelbeispiel, Qualifikation) ohne den Grundtatbestand.
+   * Nur gesetzt, wenn das Delikt in Alternativgruppen geprüft wird.
+   */
+  qualificationStatus?: CheckStatus;
   justification?: JustificationEvaluation;
   /** Wird nur berechnet, wenn die Schuldprüfung tatsächlich erreicht ist. */
   guilt?: GuiltEvaluation;

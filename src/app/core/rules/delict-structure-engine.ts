@@ -12,6 +12,7 @@ import {
   DelictEvaluation,
   ExcuseEvaluation,
   ExcuseGround,
+  GroupEvaluation,
   GuiltEvaluation,
   JustificationEvaluation,
   JustificationGround,
@@ -222,11 +223,17 @@ export function evaluateCandidates(delict: DelictDefinition, answers: AnswerMap)
     .filter((candidate) => candidate.status === 'ERFUELLT');
 }
 
-/** Delikte der Familie, deren Zusatzmerkmale noch nicht geprüft sind. */
+/**
+ * Delikte der Familie, deren Zusatzmerkmale noch nicht geprüft sind.
+ *
+ * `SONSTIGE` ist eine didaktische Sammelgruppe ohne gemeinsamen Grundtatbestand;
+ * dort gäbe es keine sinnvolle „weitere Deliktsform“ zu prüfen.
+ */
 export function unexaminedFamilyDelicts(
   delict: DelictDefinition,
   answers: AnswerMap,
 ): DelictDefinition[] {
+  if (delict.family === 'SONSTIGE') return [];
   return delictsOfFamily(delict.family).filter((candidate) => {
     if (candidate.id === delict.id) return false;
     if (candidate.kind === 'STRAFVERFOLGUNG' || candidate.kind === 'PRIVILEGIERUNG') return false;
@@ -320,12 +327,32 @@ export function evaluateGuilt(
   };
 }
 
+/**
+ * Status mehrerer Alternativgruppen: eine erfüllte Gruppe genügt, offene Fragen
+ * halten das Ergebnis offen.
+ */
+function statusOfGroups(groups: readonly GroupEvaluation[]): CheckStatus | undefined {
+  if (groups.length === 0) return undefined;
+  if (groups.some((group) => group.status === 'ERFUELLT')) return 'ERFUELLT';
+  if (groups.some((group) => group.status === 'OFFEN')) return 'OFFEN';
+  return 'NICHT_ERFUELLT';
+}
+
 function failedLabels(evaluation: DelictEvaluation): string[] {
   const modifier = new Set(evaluation.objektiv.modifierCheckIds);
+  // Verneinte Alternativen einer bereits erfüllten Gruppe sind keine offene Voraussetzung.
+  const satisfiedGroups = new Set(
+    evaluation.objektiv.groups
+      .filter((group) => group.status === 'ERFUELLT')
+      .map((group) => group.group.id),
+  );
   const objektiv = evaluation.objektiv.checks
     .filter(
       (entry) =>
-        entry.status === 'NICHT_ERFUELLT' && !entry.check.optional && !modifier.has(entry.check.id),
+        entry.status === 'NICHT_ERFUELLT' &&
+        !entry.check.optional &&
+        !modifier.has(entry.check.id) &&
+        !(entry.check.group && satisfiedGroups.has(entry.check.group)),
     )
     .map((entry) => `${entry.check.label} (${entry.check.norm})`);
   const subjektiv = evaluation.subjektiv.checks
@@ -386,6 +413,11 @@ export function assessDelict(
     !justification?.satisfied &&
     !justificationOpen;
   const guilt = guiltReached ? evaluateGuilt(guiltAnswers, excuseId, excuseAnswers) : undefined;
+
+  const qualificationStatus = statusOfGroups([
+    ...evaluation.objektiv.groups,
+    ...evaluation.subjektiv.groups,
+  ]);
 
   // Bei mehreren erfüllten Stufen gilt die höhere (zuletzt definierte) Qualifikation.
   const extension = [...(delict.groups ?? [])].reverse().find(
@@ -539,6 +571,7 @@ export function assessDelict(
     delict,
     evaluation,
     base,
+    qualificationStatus,
     candidates,
     wrongfulness,
     extension,

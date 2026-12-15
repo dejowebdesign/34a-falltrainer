@@ -377,6 +377,7 @@ const diebstahl248a: DelictDefinition = {
   topic: 'Diebstahl und Unterschlagung',
   examNote: 'Prüfungsrelevant: Bagatellgrenze und Antragserfordernis – die Tat bleibt Diebstahl oder Unterschlagung.',
   baseDelictId: 'diebstahl',
+  normId: 'stgb-248a',
   checks: [
     ...diebstahlObjektiv,
     obj({
@@ -396,7 +397,7 @@ const diebstahl248a: DelictDefinition = {
   hints: [
     'Die Regel gilt auch für die Unterschlagung nach § 246 StGB. Geprüft wird hier der Diebstahlsfall.',
   ],
-  normTextSource: 'GESETZESFASSUNG',
+  normTextSource: 'KB',
 };
 
 const raub: DelictDefinition = {
@@ -452,6 +453,12 @@ const raub250: DelictDefinition = {
   examNote:
     'Prüfungsrelevant: Waffe oder gefährliches Werkzeug, Bandenraub und die Gefahr schwerer Gesundheitsschädigung. Absatz 1 und Absatz 2 sind getrennt zu prüfen.',
   baseDelictId: 'raub',
+  hints: [
+    'Bandenraub (§ 250 Abs. 1 Nr. 4 StGB) und das Verwenden einer Waffe (§ 250 Abs. 2 Nr. 1 StGB) werden getrennt geprüft. Treffen beide zu, ist Absatz 2 einschlägig.',
+    'Absatz 2 Nr. 3 setzt einen Bandenraub voraus, bei dem ein Beteiligter eine Waffe oder ein gefährliches Werkzeug bei sich führt.',
+    'Minder schwere Fälle nach § 250 Abs. 3 StGB sind nicht gesondert abgebildet.',
+    'Der Wortlaut des § 250 StGB ist in der Knowledge Base nicht enthalten; die Gliederung folgt der geltenden Gesetzesfassung.',
+  ],
   groups: [
     {
       id: 'qual-250-abs1',
@@ -468,9 +475,9 @@ const raub250: DelictDefinition = {
       note: 'Mindestens eine Variante des Absatzes 2 muss vorliegen (Freiheitsstrafe nicht unter fünf Jahren).',
       paths: [
         { ids: ['qual-250-waffe-verwendet'] },
+        { ids: ['qual-250-werkzeug', 'qual-250-werkzeug-verwendet'] },
         { ids: ['qual-250-bande', 'qual-250-bande-waffe'] },
-        { ids: ['qual-250-misshandlung'] },
-        { ids: ['qual-250-todesgefahr'] },
+        { ids: ['qual-250-gesundheitsschaden'] },
       ],
     },
   ],
@@ -495,32 +502,32 @@ const raub250: DelictDefinition = {
       id: 'qual-250-waffe-bei-sich',
       label: 'Waffe oder gefährliches Werkzeug bei sich geführt',
       question: 'Führte der Täter oder ein anderer Beteiligter am Raub eine Waffe oder ein anderes gefährliches Werkzeug bei sich?',
-      explanation: '§ 250 Abs. 1 Nr. 1 Buchst. a StGB – Mindeststrafe drei Jahre.',
-      norm: '§ 250 Abs. 1 Nr. 1 Buchst. a StGB',
+      explanation: '§ 250 Abs. 1 Nr. 1 StGB – Mindeststrafe drei Jahre.',
+      norm: '§ 250 Abs. 1 Nr. 1 StGB',
       group: 'qual-250-abs1',
     }),
     obj({
       id: 'qual-250-werkzeug',
       label: 'Werkzeug oder Mittel zur Überwindung von Widerstand',
       question: 'Führte der Täter ein Werkzeug oder Mittel bei sich, um Widerstand durch Gewalt oder Drohung zu überwinden?',
-      explanation: '§ 250 Abs. 1 Nr. 1 Buchst. b StGB.',
-      norm: '§ 250 Abs. 1 Nr. 1 Buchst. b StGB',
+      explanation: '§ 250 Abs. 1 Nr. 2 StGB.',
+      norm: '§ 250 Abs. 1 Nr. 2 StGB',
       group: 'qual-250-abs1',
     }),
     obj({
       id: 'qual-250-gesundheitsgefahr',
       label: 'Gefahr einer schweren Gesundheitsschädigung',
       question: 'Wurde eine andere Person durch die Tat in die Gefahr einer schweren Gesundheitsschädigung gebracht?',
-      explanation: '§ 250 Abs. 1 Nr. 1 Buchst. c StGB.',
-      norm: '§ 250 Abs. 1 Nr. 1 Buchst. c StGB',
+      explanation: '§ 250 Abs. 1 Nr. 3 StGB.',
+      norm: '§ 250 Abs. 1 Nr. 3 StGB',
       group: 'qual-250-abs1',
     }),
     obj({
       id: 'qual-250-bande',
       label: 'Bandenraub',
       question: 'Beging der Täter den Raub als Mitglied einer Bande unter Mitwirkung eines anderen Bandenmitglieds?',
-      explanation: '§ 250 Abs. 1 Nr. 2 StGB.',
-      norm: '§ 250 Abs. 1 Nr. 2 StGB',
+      explanation: '§ 250 Abs. 1 Nr. 4 StGB.',
+      norm: '§ 250 Abs. 1 Nr. 4 StGB',
       group: 'qual-250-abs1',
     }),
     obj({
@@ -532,27 +539,32 @@ const raub250: DelictDefinition = {
       group: 'qual-250-abs2',
     }),
     obj({
-      id: 'qual-250-bande-waffe',
-      label: 'Bandenraub mit Waffe',
-      question: 'Führte im Fall des Bandenraubs ein Beteiligter eine Waffe bei sich?',
-      explanation: '§ 250 Abs. 2 Nr. 2 StGB.',
+      id: 'qual-250-werkzeug-verwendet',
+      label: 'Werkzeug oder Mittel zur Überwindung von Widerstand verwendet',
+      question:
+        'Wurde das Werkzeug oder Mittel, das der Täter nach § 250 Abs. 1 Nr. 2 StGB bei sich führte, bei der Tat verwendet?',
+      explanation:
+        '§ 250 Abs. 2 Nr. 2 StGB erfasst das Verwenden des Werkzeugs oder Mittels im Fall des Absatzes 1 Nr. 2. Das bloße Bei-sich-Führen bleibt Absatz 1.',
       norm: '§ 250 Abs. 2 Nr. 2 StGB',
       group: 'qual-250-abs2',
     }),
     obj({
-      id: 'qual-250-misshandlung',
-      label: 'Körperlich schwere Misshandlung',
-      question: 'Wurde eine andere Person bei der Tat körperlich schwer misshandelt?',
-      explanation: '§ 250 Abs. 2 Nr. 3 Buchst. a StGB.',
-      norm: '§ 250 Abs. 2 Nr. 3 Buchst. a StGB',
+      id: 'qual-250-bande-waffe',
+      label: 'Bandenraub mit Waffe',
+      question:
+        'Führte bei einem Bandenraub der Täter oder ein anderer Beteiligter eine Waffe oder ein anderes gefährliches Werkzeug bei sich?',
+      explanation:
+        '§ 250 Abs. 2 Nr. 3 StGB: Bandenraub, bei dem der Täter oder ein anderer Beteiligter eine Waffe oder ein anderes gefährliches Werkzeug bei sich führt.',
+      norm: '§ 250 Abs. 2 Nr. 3 StGB',
       group: 'qual-250-abs2',
     }),
     obj({
-      id: 'qual-250-todesgefahr',
-      label: 'Gefahr des Todes',
-      question: 'Wurde eine andere Person durch die Tat in die Gefahr des Todes gebracht?',
-      explanation: '§ 250 Abs. 2 Nr. 3 Buchst. b StGB.',
-      norm: '§ 250 Abs. 2 Nr. 3 Buchst. b StGB',
+      id: 'qual-250-gesundheitsschaden',
+      label: 'Schwere Gesundheitsschädigung verursacht',
+      question: 'Hat die Tat eine schwere Gesundheitsschädigung einer anderen Person verursacht?',
+      explanation:
+        '§ 250 Abs. 2 Nr. 4 StGB verlangt die tatsächliche schwere Gesundheitsschädigung, nicht nur die Gefahr nach Absatz 1 Nr. 3.',
+      norm: '§ 250 Abs. 2 Nr. 4 StGB',
       group: 'qual-250-abs2',
     }),
     ...diebstahlSubjektiv,
@@ -623,10 +635,7 @@ const raeuberischerDiebstahl: DelictDefinition = {
     available: false,
     note: '§ 252 StGB ist ein Vorsatzdelikt; eine fahrlässige Begehungsform ist nicht strafbar.',
   },
-  hints: [
-    'Der Wortlaut des § 252 StGB ist in der Knowledge Base als fehlend markiert. Die Merkmale folgen der geltenden Gesetzesfassung.',
-  ],
-  normTextSource: 'GESETZESFASSUNG',
+  normTextSource: 'KB',
 };
 
 const erpressung: DelictDefinition = {
@@ -642,6 +651,9 @@ const erpressung: DelictDefinition = {
     '§ 253 StGB ist die Nötigung zu einer vermögensschädigenden Verfügung mit Bereicherungsabsicht – ohne Wegnahme.',
   topic: 'Raub, räuberischer Diebstahl und Erpressung',
   examNote: 'Abgrenzung zum Raub: Bei der Erpressung gibt das Opfer die Sache freiwillig heraus.',
+  hints: [
+    'Der Versuch ist nach § 253 Abs. 3 StGB strafbar. § 253 Abs. 4 StGB erhöht in besonders schweren Fällen (gewerbsmäßiges Handeln oder Handeln als Mitglied einer Bande) die Strafe auf mindestens ein Jahr; die Regel ist nicht gesondert abgebildet.',
+  ],
   checks: [
     obj({
       id: 'obj-noetigungsmittel',
@@ -700,7 +712,7 @@ const erpressung: DelictDefinition = {
     available: false,
     note: 'Die Erpressung ist ein Vorsatzdelikt.',
   },
-  normTextSource: 'GESETZESFASSUNG',
+  normTextSource: 'KB',
 };
 
 const kvObjektiv: DelictCheck[] = [
@@ -844,6 +856,9 @@ const schwereKoerperverletzung: DelictDefinition = {
   topic: 'Körperverletzungsdelikte',
   examNote: 'Prüfungsrelevant: Verlust von Sehvermögen, Gehör, Sprechvermögen oder Fortpflanzungsfähigkeit, Verlust wichtiger Glieder, Siechtum, Lähmung.',
   baseDelictId: 'koerperverletzung',
+  hints: [
+    'Minder schwere Fälle sind nach § 226 Abs. 3 StGB zu prüfen: bei Absatz 1 Freiheitsstrafe von sechs Monaten bis zu fünf Jahren, bei Absatz 2 von einem Jahr bis zu zehn Jahren. Die Regel ist nicht gesondert abgebildet.',
+  ],
   groups: [
     ...kvGroups,
     {
@@ -1408,6 +1423,9 @@ const noetigung: DelictDefinition = {
     '§ 240 StGB erfasst die Nötigung mit Gewalt oder Drohung mit einem empfindlichen Übel; die Rechtswidrigkeit folgt aus der Verwerflichkeit (Abs. 2).',
   topic: 'Straftaten gegen die persönliche Freiheit',
   examNote: 'Prüfungsrelevant: Auch Drohungen mit einer Anzeige können ein empfindliches Übel sein.',
+  hints: [
+    '§ 240 Abs. 4 StGB erhöht in besonders schweren Fällen den Strafrahmen auf sechs Monate bis fünf Jahre. Ein besonders schwerer Fall liegt in der Regel vor, wenn der Täter eine Schwangere zum Schwangerschaftsabbruch nötigt oder seine Befugnisse oder seine Stellung als Amtsträger missbraucht. Die Regel ist nicht gesondert abgebildet.',
+  ],
   checks: [
     obj({
       id: 'obj-noetigungsmittel',
@@ -1460,7 +1478,7 @@ const beguenstigung: DelictDefinition = {
   examNote:
     'Prüfungsrelevant: Abgrenzung zur Strafvereitelung (§ 258 StGB) und zur Hehlerei. Wer an der Vortat beteiligt ist, bleibt nach § 257 Abs. 3 StGB straflos.',
   hints: [
-    '§ 257 Abs. 2 StGB (Strafrahmenbegrenzung) und Abs. 4 StGB (Antragserfordernis) sind nicht gesondert abgebildet.',
+    'Die Begrenzung des Strafrahmens auf die für die Vortat angedrohte Strafe und die Straflosigkeit bei Begünstigung eines Angehörigen sind nicht gesondert abgebildet. Der Wortlaut des § 257 StGB ist in der Knowledge Base nicht enthalten; die Merkmale folgen der geltenden Gesetzesfassung.',
   ],
   checks: [
     obj({
@@ -1858,8 +1876,10 @@ const ausweispapierMissbrauch: DelictDefinition = {
     subj({
       id: 'subj-taeuschungsabsicht',
       label: 'Absicht der Täuschung im Rechtsverkehr',
-      question: 'Handelte der Täter zur Täuschung im Rechtsverkehr?',
-      explanation: 'Die Täuschung im Rechtsverkehr ist als Absicht erforderlich.',
+      question:
+        'Handelte der Täter, um im Rechtsverkehr zu täuschen – beim Überlassen: sollte der andere das Papier dazu gebrauchen?',
+      explanation:
+        'Beim Gebrauch muss der Täter selbst zur Täuschung im Rechtsverkehr handeln; beim Überlassen genügt es, dass der Empfänger das Papier dazu gebrauchen will.',
       norm: '§ 281 Abs. 1 StGB',
     }),
     vorsatz,
@@ -1869,7 +1889,7 @@ const ausweispapierMissbrauch: DelictDefinition = {
     note: '§ 281 StGB ist ein Vorsatzdelikt.',
   },
   hints: [
-    'Die Prüfung ist auf die Grundvariante des § 281 Abs. 1 StGB beschränkt; die Qualifikationen des § 281 Abs. 3 StGB bleiben außer Betracht.',
+    'Die Prüfung ist auf die Grundvariante des § 281 Abs. 1 StGB beschränkt; weitere Absätze bleiben außer Betracht.',
   ],
   normTextSource: 'GESETZESFASSUNG',
 };
@@ -2075,7 +2095,7 @@ const unterlasseneHilfeleistung: DelictDefinition = {
     note: '§ 323c StGB ist ein Vorsatzdelikt; die Hilfe muss bewusst unterlassen werden.',
   },
   hints: [
-    'Die Behinderung hilfeleistender Personen nach § 323c Abs. 2 StGB ist nicht Gegenstand dieser Prüfung.',
+    'Die im amtlichen Titel genannte Behinderung von Hilfeleistenden ist nicht Gegenstand dieser Prüfung.',
   ],
   normTextSource: 'GESETZESFASSUNG',
 };
@@ -2283,7 +2303,7 @@ const einwilligung: JustificationGround = {
     'beleidigung',
   ],
   notes: [
-    'Bei Körperverletzungen ist § 228 StGB zu beachten: Die Einwilligung rechtfertigt nicht, wenn die Tat gegen die guten Sitten verstößt.',
+    'Die Anforderungen an eine wirksame Einwilligung (Einwilligungsfähigkeit, Kenntnis von Bedeutung und Tragweite, Freiwilligkeit, Umfang) sind in § 228 StGB nicht geregelt, sondern gewohnheitsrechtlich entwickelt. § 228 StGB zieht nur die Grenze: Bei Körperverletzungen rechtfertigt die Einwilligung nicht, wenn die Tat gegen die guten Sitten verstößt.',
     'Die Einwilligung wirkt erst auf der Ebene der Rechtswidrigkeit. Ein Einverständnis, das bereits den Tatbestand ausschließt (etwa bei § 123, § 242 oder § 303 StGB), wird dort geprüft und hier nicht zusätzlich abgefragt.',
   ],
   normTextSource: 'GESETZESFASSUNG',

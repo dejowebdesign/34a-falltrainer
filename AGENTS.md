@@ -165,9 +165,20 @@ Rules:
   erfüllt und das Zusatzmerkmal nicht, lautet das Ergebnis `GRUNDTATBESTAND`
   („Grundtatbestand erfüllt"), nie „kein Tatbestand".
 - ODER-Gruppen können `paths` tragen (Alternative mit mehreren Merkmalen, z. B.
-  § 250 Abs. 2 Nr. 2 = Bandenraub + Waffe) und `excludedBy` (Ausschlussmerkmal,
-  z. B. § 243 Abs. 2 StGB). Ausgeschlossene Merkmale sind keine Fehler
-  (`modifierCheckIds`). `setId` gruppiert Stufen (§ 250 Abs. 1/Abs. 2).
+  § 250 Abs. 2 Nr. 2 = Werkzeug nach Abs. 1 Nr. 2 + Verwendung, Abs. 2 Nr. 3 =
+  Bandenraub + Waffe) und `excludedBy` (Ausschlussmerkmal, z. B. § 243 Abs. 2
+  StGB). Ausgeschlossene Merkmale sind keine Fehler (`modifierCheckIds`).
+  `setId` gruppiert Stufen (§ 250 Abs. 1/Abs. 2).
+- Ein verneintes Merkmal einer **erfüllten** ODER-Gruppe ist keine fehlende
+  Voraussetzung und erscheint nicht in den `reasons`. Der Ergebnisstatus der
+  Zusatzmerkmale steht in `qualificationStatus` (nicht
+  `evaluation.status` – das ist der Gesamtstatus inkl. Grundtatbestand).
+- Die Sammelgruppe `SONSTIGE` ist kein Deliktsstamm: `unexaminedFamilyDelicts`
+  liefert dort nichts, sonst listet der Hinweis „Weitere Deliktsformen" alle
+  Delikte der Gruppe auf.
+- § 250 StGB wird nach der geltenden Gesetzesfassung nummeriert (Abs. 1 Nr. 1–4,
+  Abs. 2 Nr. 1–4; keine Buchstaben). Die Norm steht nicht in der Knowledge Base,
+  der Hinweis benennt das.
 - Deliktsspezifische Rechtswidrigkeitsmerkmale stehen in `wrongfulness`
   (§ 240 Abs. 2, § 253 Abs. 2 StGB), nicht im Tatbestand. Sie blockieren Stufe
   3, solange sie offen sind; bei Verneinung lautet das Ergebnis
@@ -192,10 +203,13 @@ Rules:
   Normwortlaut wird über `normTextSource: 'FEHLT'` gekennzeichnet, nie erfunden.
 - Tests: `core/rules/delict-structure-engine.spec.ts`,
   `core/rules/delict-structure-corrections.spec.ts` (Fachprüfungs-Korrekturen),
+  `core/rules/delict-structure-consistency.spec.ts` (Katalogkonsistenz),
+  `core/rules/delict-structure-e2e.spec.ts` (Durchlauf über den Service),
   `core/services/delict-structure.service.spec.ts`,
   `features/deliktsaufbau/deliktsaufbau.component.spec.ts`.
-- Fachprüfung und Korrekturen sind in `docs/fachpruefung-deliktsaufbau.md` und
-  `docs/fachpruefung-deliktsaufbau-korrekturen.md` dokumentiert.
+- Fachprüfung und Korrekturen sind in `docs/fachpruefung-deliktsaufbau.md`,
+  `docs/fachpruefung-deliktsaufbau-korrekturen.md` und
+  `docs/fachpruefung-deliktsaufbau-nachtrag.md` dokumentiert.
 
 ## Testing notes
 

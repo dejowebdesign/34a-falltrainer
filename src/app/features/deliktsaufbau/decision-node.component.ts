@@ -21,7 +21,8 @@ interface AnswerOption {
     <article
       class="node"
       [class.node--ok]="status() === 'ERFUELLT'"
-      [class.node--no]="status() === 'NICHT_ERFUELLT'"
+      [class.node--no]="status() === 'NICHT_ERFUELLT' && !badge()"
+      [class.node--info]="status() === 'NICHT_ERFUELLT' && !!badge()"
       [class.node--open]="status() === 'OFFEN' && !!answer()"
       [class.node--active]="active()"
       [class.node--dimmed]="dimmed()"
@@ -34,6 +35,9 @@ interface AnswerOption {
         <div class="node__title">
           <h4>{{ check().label }}</h4>
           <span class="node__norm">{{ check().norm }}</span>
+          @if (badge()) {
+            <span class="node__badge">{{ badge() }}</span>
+          }
         </div>
         <mat-icon class="node__state" aria-hidden="true">{{ stateIcon() }}</mat-icon>
       </header>
@@ -94,6 +98,14 @@ interface AnswerOption {
         border-left-color: var(--delikt-amber-border);
         background: var(--delikt-amber-surface);
       }
+      /*
+       * Zusatz- und Ausschlussmerkmale: Ein "Nein" ist kein fehlendes
+       * Tatbestandsmerkmal und wird deshalb nicht als Fehler dargestellt.
+       */
+      .node--info {
+        border-left-color: var(--delikt-ice-border);
+        background: var(--delikt-ice);
+      }
       .node--active {
         border-color: var(--delikt-heading);
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--delikt-heading) 30%, transparent);
@@ -144,6 +156,18 @@ interface AnswerOption {
         font-weight: 600;
         letter-spacing: 0.02em;
         color: var(--delikt-steel);
+      }
+      .node__badge {
+        display: inline-block;
+        margin-top: 0.25rem;
+        padding: 0.1rem 0.5rem;
+        border-radius: 999px;
+        background: var(--delikt-ice);
+        border: 1px solid var(--delikt-ice-border);
+        color: var(--delikt-steel);
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
       }
       .node__state {
         flex: 0 0 auto;
@@ -238,6 +262,12 @@ export class DecisionNodeComponent {
   /** Verneinte Alternative einer erfüllten Gruppe: sachlich neutral darstellen. */
   readonly dimmed = input(false);
 
+  /**
+   * Kennzeichnung als Zusatz- oder Ausschlussmerkmal. Ein "Nein" wird dann
+   * neutral dargestellt, weil es den Tatbestand nicht scheitern lässt.
+   */
+  readonly badge = input('');
+
   readonly answerChange = output<CheckAnswer>();
 
   readonly options: AnswerOption[] = [
@@ -256,7 +286,7 @@ export class DecisionNodeComponent {
       case 'ERFUELLT':
         return 'check_circle';
       case 'NICHT_ERFUELLT':
-        return 'cancel';
+        return this.badge() ? 'info' : 'cancel';
       default:
         return 'help_outline';
     }

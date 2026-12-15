@@ -71,6 +71,7 @@ interface CheckBlock {
                       [index]="objectiveIndex(check.id)"
                       [active]="activeCheckId() === check.id"
                       [dimmed]="isDimmedAlternative(check)"
+                      [badge]="badgeFor(check)"
                       (answerChange)="answer(check.id, $event)"
                     />
                   }
@@ -83,6 +84,7 @@ interface CheckBlock {
                     [status]="statusOf(check.id)"
                     [index]="objectiveIndex(check.id)"
                     [active]="activeCheckId() === check.id"
+                    [badge]="badgeFor(check)"
                     (answerChange)="answer(check.id, $event)"
                   />
                 }
@@ -102,6 +104,7 @@ interface CheckBlock {
                 [status]="statusOf(check.id)"
                 [index]="subjectiveIndex(check.id)"
                 [active]="activeCheckId() === check.id"
+                [badge]="badgeFor(check)"
                 (answerChange)="answer(check.id, $event)"
               />
             }
@@ -466,6 +469,17 @@ export class DelictStageTatbestandComponent {
       ? `Verneint: ${all.join(', ')}.`
       : 'Mindestens eine Voraussetzung ist nicht erfüllt.';
   });
+
+  /** Ausschlussmerkmale (z. B. § 243 Abs. 2 StGB) sind keine Pflichtmerkmale. */
+  private readonly modifierIds = computed(
+    () => new Set(this.service.tatbestand()?.objektiv.modifierCheckIds ?? []),
+  );
+
+  badgeFor(check: DelictCheck): string {
+    if (check.optional) return 'Zusatzmerkmal – nicht erforderlich';
+    if (this.modifierIds().has(check.id)) return 'Ausschlussmerkmal – kein Pflichtmerkmal';
+    return '';
+  }
 
   statusOf(checkId: string): CheckStatus {
     return this.checkMap().get(checkId)?.status ?? 'OFFEN';

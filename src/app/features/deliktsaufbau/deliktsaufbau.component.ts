@@ -564,10 +564,11 @@ export class DeliktsaufbauComponent {
         value: this.statusText(assessment.base.status),
         tone: this.toneForStatus(assessment.base.status),
       });
+      const qualification = assessment.qualificationStatus ?? assessment.evaluation.status;
       rows.push({
         label: `Zusatzmerkmal: ${assessment.delict.paragraph}`,
-        value: this.statusText(assessment.evaluation.status),
-        tone: this.toneForStatus(assessment.evaluation.status),
+        value: this.statusText(qualification),
+        tone: this.toneForStatus(qualification),
       });
       if (assessment.extension) {
         rows.push({

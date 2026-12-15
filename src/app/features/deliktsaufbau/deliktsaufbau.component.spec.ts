@@ -254,6 +254,39 @@ describe('DeliktsaufbauComponent', () => {
     expect(text).toContain('§ 250 Abs. 2 StGB');
   });
 
+  it('kennzeichnet § 226 Abs. 2 StGB als Zusatzmerkmal ohne Pflichtcharakter', () => {
+    service.selectDelict('schwere-koerperverletzung');
+    fixture.detectChanges();
+
+    const badge = Array.from(host.querySelectorAll('.node__badge')).find((element) =>
+      (element.textContent ?? '').includes('Zusatzmerkmal'),
+    );
+    expect(badge).withContext('Badge für das Zusatzmerkmal fehlt').toBeTruthy();
+
+    service.answerTatbestand('subj-absicht-folge', 'NEIN');
+    fixture.detectChanges();
+
+    const node = Array.from(host.querySelectorAll('app-decision-node')).find((element) =>
+      (element.textContent ?? '').includes('subj-absicht-folge'),
+    );
+    const optionalNode = Array.from(host.querySelectorAll('app-decision-node')).find((element) =>
+      (element.textContent ?? '').includes('Absichtliches oder wissentliches Verursachen'),
+    );
+    expect(optionalNode).toBeTruthy();
+    expect(optionalNode!.querySelector('.node--no')).withContext('Fehlermarkierung').toBeNull();
+    expect(node ?? optionalNode!.querySelector('.node--info')).toBeTruthy();
+  });
+
+  it('kennzeichnet § 243 Abs. 2 StGB als Ausschlussmerkmal', () => {
+    service.selectDelict('diebstahl-243');
+    fixture.detectChanges();
+
+    const badge = Array.from(host.querySelectorAll('.node__badge')).find((element) =>
+      (element.textContent ?? '').includes('Ausschlussmerkmal'),
+    );
+    expect(badge).withContext('Badge für das Ausschlussmerkmal fehlt').toBeTruthy();
+  });
+
   it('stellt die Prüfungsbereiche passend zur Viewportbreite dar', () => {
     selectDelict('§ 242 StGB');
     const split = host.querySelector<HTMLElement>('.split');

@@ -175,8 +175,7 @@ describe('Deliktsaufbau – Prüfungslogik', () => {
       'qual-250-bande': 'NEIN',
       'qual-250-waffe-verwendet': 'NEIN',
       'qual-250-bande-waffe': 'NEIN',
-      'qual-250-misshandlung': 'NEIN',
-      'qual-250-todesgefahr': 'NEIN',
+      'qual-250-gesundheitsschaden': 'NEIN',
     });
 
     expect(ohneQualifikation.evaluation.status).toBe('NICHT_ERFUELLT');
