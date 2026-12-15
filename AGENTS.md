@@ -144,9 +144,46 @@ Rules:
   `AUTHORED_FROM_FACHWISSEN`/`UNVERIFIED`) are data-model and audit-view only.
   They must never appear in the participant-facing exam UI.
 
+## Lernseite „Deliktsaufbau“
+
+- Standalone feature (`src/app/features/deliktsaufbau`, route `/deliktsaufbau`),
+  unabhängig vom dreistufigen Falltraining. Es ist **kein** vierter Fallschritt
+  und darf nicht in den Fallablauf eingebaut werden.
+- Drei sichtbare Prüfungsstufen: Tatbestand (objektiv/subjektiv),
+  Rechtswidrigkeit (Rechtfertigungsgrund), Schuld (Schuldfähigkeit +
+  Entschuldigungsgrund). Keine weiteren Stufen ergänzen.
+- Daten in `core/data/delict-structure.data.ts`, Auswertung in
+  `core/rules/delict-structure-engine.ts`, Zustand in
+  `core/services/delict-structure.service.ts`. Keine Rechtslogik in Templates.
+- Jedes Merkmal hat drei Antworten (Ja/Nein/Nicht bekannt); „Nicht bekannt“ zählt
+  nie als erfüllt, die Prüfung bleibt offen. Merkmale einer `CheckGroup` sind
+  Alternativen (mindestens eines muss bejaht sein).
+- § 243 StGB bleibt `REGELBEISPIEL`, § 224/§ 226/§ 244/§ 250 sind
+  `QUALIFIKATION`, § 248a ist `PRIVILEGIERUNG`. Nicht umetikettieren.
+- § 20 StGB nur mit biologischem Befund **und** aufgehobener Einsichts- oder
+  Steuerungsfähigkeit; § 21 StGB lässt die Schuld bestehen (Strafmilderung).
+  § 33/§ 35 StGB sind Entschuldigungsgründe, nicht Rechtfertigungsgründe;
+  Putativnotwehr ist kein § 33-Fall.
+- § 193 StGB ist nur bei § 185 StGB wählbar (`appliesToDelicts`).
+- Änderungen in Stufe I setzen die Stufen II/III zurück
+  (`resetDependentStages`); das Ergebnis ist ausschließlich abgeleitet. Der
+  Durchlauf wird in `sessionStorage` gesichert.
+- Design-Tokens `--delikt-*` stehen in `src/styles.css`. Textfarben auf Karten
+  nutzen `--delikt-heading`, nicht `--delikt-navy` (sonst unlesbar im Dark Mode).
+- Der Deliktkatalog bleibt auf den DIHK-Rahmenstoffplan begrenzt. Neue Delikte
+  nur mit Merkmalen, Gruppen, `requires` und `negligence` ergänzen; fehlender
+  Normwortlaut wird über `normTextSource: 'FEHLT'` gekennzeichnet, nie erfunden.
+- Tests: `core/rules/delict-structure-engine.spec.ts`,
+  `core/services/delict-structure.service.spec.ts`,
+  `features/deliktsaufbau/deliktsaufbau.component.spec.ts`.
+
 ## Testing notes
 
 - Test files are colocated as `*.spec.ts`.
+- `delict-structure-engine.spec.ts` prüft die Prüfungslogik (Merkmale,
+  Alternativgruppen, „Nicht bekannt“, § 243 als Regelbeispiel, Qualifikationen,
+  §§ 19–21, 33, 35 StGB). Der Komponenten-Spec deckt den vollständigen Durchlauf
+  über die drei Stufen ab.
 - When adding scenarios or options, the integrity specs in
   `core/data/scenarios.data.spec.ts` must stay green (norm/authority/
   classification references, misconceptions on FALSCH options, model solution).

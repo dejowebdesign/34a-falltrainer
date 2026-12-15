@@ -882,6 +882,54 @@ h4 {
 }
 
 /* ============================================================
+   Deliktsaufbau – eigene Farbwelt (Weiß, Dunkelblau, IceBlue,
+   SteelBlue, Grün/Rot/Amber). Die Tokens bleiben themenabhängig,
+   damit die Seite auch im Dark Mode lesbar ist.
+   ============================================================ */
+:root,
+html.light {
+  --delikt-paper: #ffffff;
+  --delikt-navy: #14305c;
+  --delikt-navy-deep: #0e2444;
+  --delikt-navy-text: #f3f7ff;
+  --delikt-heading: #14305c;
+  --delikt-ice: #eaf3fb;
+  --delikt-ice-border: #cfe3f4;
+  --delikt-steel: #3f628f;
+  --delikt-steel-soft: #dbe6f2;
+  --delikt-amber: #b45309;
+  --delikt-amber-surface: #fffbeb;
+  --delikt-amber-border: #f0cf8a;
+  --delikt-ok-surface: #ecfdf3;
+  --delikt-ok-border: #a7e8bf;
+  --delikt-ok-text: #14532d;
+  --delikt-danger-surface: #fef2f2;
+  --delikt-danger-border: #f6b4b4;
+  --delikt-danger-text: #7f1d1d;
+}
+
+html.dark {
+  --delikt-paper: #0b1424;
+  --delikt-navy: #16294a;
+  --delikt-navy-deep: #0a1526;
+  --delikt-navy-text: #eaf2ff;
+  --delikt-heading: #e8f0fb;
+  --delikt-ice: #101f36;
+  --delikt-ice-border: #22365c;
+  --delikt-steel: #9dc0e8;
+  --delikt-steel-soft: #17243d;
+  --delikt-amber: #fbbf24;
+  --delikt-amber-surface: #241d0c;
+  --delikt-amber-border: #7c5e12;
+  --delikt-ok-surface: #0f2619;
+  --delikt-ok-border: #256b3e;
+  --delikt-ok-text: #bbf7d0;
+  --delikt-danger-surface: #2a1417;
+  --delikt-danger-border: #7f2a2a;
+  --delikt-danger-text: #fecaca;
+}
+
+/* ============================================================
    Reduzierte Bewegung
    ============================================================ */
 @media (prefers-reduced-motion: reduce) {

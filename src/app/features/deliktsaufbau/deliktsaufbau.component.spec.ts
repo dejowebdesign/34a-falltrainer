@@ -1,0 +1,196 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { DeliktsaufbauComponent } from './deliktsaufbau.component';
+import { DelictStructureService, clearStoredDelictRun } from '../../core/services/delict-structure.service';
+
+describe('DeliktsaufbauComponent', () => {
+  let fixture: ComponentFixture<DeliktsaufbauComponent>;
+  let host: HTMLElement;
+  let service: DelictStructureService;
+
+  beforeEach(async () => {
+    clearStoredDelictRun();
+    await TestBed.configureTestingModule({
+      imports: [DeliktsaufbauComponent],
+      providers: [provideNoopAnimations()],
+    }).compileComponents();
+    fixture = TestBed.createComponent(DeliktsaufbauComponent);
+    service = TestBed.inject(DelictStructureService);
+    host = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+  });
+
+  afterEach(() => clearStoredDelictRun());
+
+  function buttons(): HTMLButtonElement[] {
+    return Array.from(host.querySelectorAll('button'));
+  }
+
+  function button(label: string): HTMLButtonElement {
+    const found = buttons().find((candidate) =>
+      (candidate.textContent ?? '').replace(/\s+/g, ' ').trim().includes(label),
+    );
+    if (!found) throw new Error(`Button nicht gefunden: ${label}`);
+    return found;
+  }
+
+  function click(label: string): void {
+    button(label).click();
+    fixture.detectChanges();
+  }
+
+  function selectDelict(paragraph: string): void {
+    const found = buttons().find((candidate) => (candidate.textContent ?? '').includes(paragraph));
+    if (!found) throw new Error(`Delikt nicht gefunden: ${paragraph}`);
+    found.click();
+    fixture.detectChanges();
+  }
+
+  function answerOpenNodes(choice: 'Ja' | 'Nein'): void {
+    for (let i = 0; i < 40; i++) {
+      const nodes = Array.from(host.querySelectorAll('app-decision-node'));
+      const open = nodes.find((node) => !node.querySelector('[aria-pressed="true"]'));
+      if (!open) return;
+      const target = Array.from(open.querySelectorAll('button')).find(
+        (candidate) => (candidate.textContent ?? '').trim() === choice,
+      );
+      if (!target) throw new Error('Antwortbutton fehlt');
+      target.click();
+      fixture.detectChanges();
+    }
+    throw new Error('Zu viele Prüfknoten');
+  }
+
+  it('zeigt die datengetriebene Deliktauswahl', () => {
+    const pickerButtons = Array.from(host.querySelectorAll('.delict'));
+    expect(pickerButtons.length).toBe(service.delicts.length);
+    const text = host.textContent ?? '';
+    expect(text).toContain('§ 242 StGB');
+    expect(text).toContain('§ 250 StGB');
+    expect(text).toContain('Regelbeispiel – keine Qualifikation');
+  });
+
+  it('startet nach der Deliktauswahl die Stufe I', () => {
+    selectDelict('§ 242 StGB');
+
+    expect(service.stage()).toBe('TATBESTAND');
+    expect(host.textContent).toContain('I. Tatbestand');
+    expect(host.textContent).toContain('Objektiver Tatbestand');
+    expect(host.textContent).toContain('Subjektiver Tatbestand');
+    expect(host.querySelectorAll('app-decision-node').length).toBe(5);
+    expect(host.textContent).toContain('Stufe 1 von 3');
+  });
+
+  it('führt mit vollständigen Angaben bis zur Strafbarkeit', () => {
+    selectDelict('§ 242 StGB');
+    answerOpenNodes('Ja');
+    click('Weiter zur Rechtswidrigkeit');
+
+    expect(service.stage()).toBe('RECHTFERTIGUNG');
+    click('Kein Rechtfertigungsgrund');
+    click('Weiter zur Schuld');
+
+    expect(service.stage()).toBe('SCHULD');
+    answerOpenNodes('Nein');
+    click('Kein Entschuldigungsgrund');
+    click('Ergebnis ansehen');
+
+    expect(service.stage()).toBe('ERGEBNIS');
+    const text = (host.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('Strafbarkeit nach § 242 StGB grundsätzlich gegeben');
+    expect(text).toContain('Ermitteltes Delikt');
+    expect(text).toContain('Schuld liegt vor');
+    expect(text).toContain('Lernhilfe');
+  });
+
+  it('erkennt eine vollständige Notwehr als Rechtfertigung', () => {
+    selectDelict('§ 223 StGB');
+    answerOpenNodes('Ja');
+    click('Weiter zur Rechtswidrigkeit');
+    click('Notwehr');
+    answerOpenNodes('Ja');
+    click('Ergebnis ansehen');
+
+    const text = (host.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('Keine Strafbarkeit wegen gerechtfertigten Handelns');
+    expect(text).toContain('Nicht mehr zu prüfen');
+  });
+
+  it('erkennt Schuldunfähigkeit nach § 20 StGB', () => {
+    selectDelict('§ 223 StGB');
+    answerOpenNodes('Ja');
+    click('Weiter zur Rechtswidrigkeit');
+    click('Kein Rechtfertigungsgrund');
+    click('Weiter zur Schuld');
+
+    const nodes = Array.from(host.querySelectorAll('app-decision-node'));
+    const answer = (index: number, choice: string): void => {
+      const target = Array.from(nodes[index].querySelectorAll('button')).find(
+        (candidate) => (candidate.textContent ?? '').trim() === choice,
+      );
+      target?.click();
+      fixture.detectChanges();
+    };
+    answer(0, 'Nein');
+    answer(1, 'Ja');
+    answer(2, 'Ja');
+    click('Ergebnis ansehen');
+
+    const text = (host.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('Keine Strafbarkeit wegen Schuldunfähigkeit');
+    expect(text).toContain('§ 20 StGB');
+  });
+
+  it('setzt spätere Stufen zurück, wenn Stufe I geändert wird', () => {
+    selectDelict('§ 242 StGB');
+    answerOpenNodes('Ja');
+    click('Weiter zur Rechtswidrigkeit');
+    click('Kein Rechtfertigungsgrund');
+    click('Weiter zur Schuld');
+    answerOpenNodes('Nein');
+    click('Kein Entschuldigungsgrund');
+
+    click('I');
+    expect(service.stage()).toBe('TATBESTAND');
+
+    const firstNode = host.querySelector('app-decision-node')!;
+    const noButton = Array.from(firstNode.querySelectorAll('button')).find(
+      (candidate) => (candidate.textContent ?? '').trim() === 'Nein',
+    )!;
+    noButton.click();
+    fixture.detectChanges();
+
+    expect(service.justificationChosen()).toBe(false);
+    expect(service.excuseChosen()).toBe(false);
+    expect(service.canOpenSchuld()).toBe(false);
+    expect(host.textContent).toContain('Tatbestand nicht erfüllt');
+  });
+
+  it('erlaubt die Rückkehr zu früheren Stufen über die Fortschrittsanzeige', () => {
+    selectDelict('§ 223 StGB');
+    answerOpenNodes('Ja');
+    click('Weiter zur Rechtswidrigkeit');
+    click('Kein Rechtfertigungsgrund');
+    click('Weiter zur Schuld');
+
+    expect(service.stage()).toBe('SCHULD');
+    click('II');
+    expect(service.stage()).toBe('RECHTFERTIGUNG');
+    click('I');
+    expect(service.stage()).toBe('TATBESTAND');
+  });
+
+  it('stellt die Prüfungsbereiche passend zur Viewportbreite dar', () => {
+    selectDelict('§ 242 StGB');
+    const split = host.querySelector<HTMLElement>('.split');
+    expect(split).toBeTruthy();
+    const columns = getComputedStyle(split!).gridTemplateColumns
+      .split(' ')
+      .filter((track) => track.length > 0);
+    if (window.innerWidth < 900) {
+      expect(columns.length).toBe(1);
+    } else {
+      expect(columns.length).toBe(2);
+    }
+  });
+});

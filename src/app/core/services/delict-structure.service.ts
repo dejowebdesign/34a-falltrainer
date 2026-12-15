@@ -1,0 +1,320 @@
+import { Injectable, computed, signal } from '@angular/core';
+import {
+  CheckAnswer,
+  DelictAssessment,
+  DelictDefinition,
+  DelictEvaluation,
+  DelictStage,
+  JustificationEvaluation,
+} from '../models';
+import {
+  DELICTS,
+  JUSTIFICATIONS,
+  getDelict,
+  getExcuse,
+  getJustification,
+} from '../data/delict-structure.data';
+import {
+  AnswerMap,
+  assessDelict,
+  evaluateDelict,
+  evaluateJustification,
+  progressFor,
+} from '../rules/delict-structure-engine';
+
+interface StoredRun {
+  stage: DelictStage;
+  delictId: string | null;
+  tatbestandAnswers: Record<string, CheckAnswer>;
+  justificationId: string | null;
+  justificationChosen: boolean;
+  justificationAnswers: Record<string, CheckAnswer>;
+  guiltAnswers: Record<string, CheckAnswer>;
+  excuseId: string | null;
+  excuseChosen: boolean;
+  excuseAnswers: Record<string, CheckAnswer>;
+}
+
+const STORAGE_KEY = 'ft-delict-structure';
+const STAGES: DelictStage[] = ['AUSWAHL', 'TATBESTAND', 'RECHTFERTIGUNG', 'SCHULD', 'ERGEBNIS'];
+
+/**
+ * Zustand der Lernseite „Deliktsaufbau“.
+ *
+ * Die Prüfung wird während der Sitzung in `sessionStorage` gesichert, damit ein
+ * Neuladen die Antworten nicht verliert. Änderungen auf Stufe I setzen die
+ * abhängigen Ergebnisse der Stufen II und III zurück; alle Auswertungen sind
+ * abgeleitete Signale und werden dadurch neu berechnet.
+ */
+@Injectable({ providedIn: 'root' })
+export class DelictStructureService {
+  readonly delicts: readonly DelictDefinition[] = DELICTS;
+
+  readonly stage = signal<DelictStage>('AUSWAHL');
+  readonly delictId = signal<string | null>(null);
+  readonly tatbestandAnswers = signal<AnswerMap>({});
+  readonly justificationId = signal<string | null>(null);
+  readonly justificationChosen = signal(false);
+  readonly justificationAnswers = signal<AnswerMap>({});
+  readonly guiltAnswers = signal<AnswerMap>({});
+  readonly excuseId = signal<string | null>(null);
+  readonly excuseChosen = signal(false);
+  readonly excuseAnswers = signal<AnswerMap>({});
+
+  readonly delict = computed(() => getDelict(this.delictId()));
+
+  readonly tatbestand = computed<DelictEvaluation | null>(() => {
+    const delict = this.delict();
+    return delict ? evaluateDelict(delict, this.tatbestandAnswers()) : null;
+  });
+
+  readonly tatbestandFulfilled = computed(() => this.tatbestand()?.status === 'ERFUELLT');
+
+  /** Rechtfertigungsgründe, die für das gewählte Delikt einschlägig sind. */
+  readonly availableJustifications = computed(() => {
+    const id = this.delictId();
+    return JUSTIFICATIONS.filter(
+      (ground) => !ground.appliesToDelicts || (id !== null && ground.appliesToDelicts.includes(id)),
+    );
+  });
+
+  readonly justificationGround = computed(() => getJustification(this.justificationId()));
+
+  readonly justification = computed<JustificationEvaluation | null>(() => {
+    const ground = this.justificationGround();
+    return ground ? evaluateJustification(ground, this.justificationAnswers()) : null;
+  });
+
+  readonly justified = computed(() => this.justification()?.satisfied === true);
+
+  readonly excuseGround = computed(() => getExcuse(this.excuseId()));
+
+  readonly assessment = computed<DelictAssessment | null>(() => {
+    const delict = this.delict();
+    if (!delict) return null;
+    return assessDelict(
+      delict,
+      this.tatbestandAnswers(),
+      this.justificationId(),
+      this.justificationAnswers(),
+      this.guiltAnswers(),
+      this.excuseId(),
+      this.excuseAnswers(),
+    );
+  });
+
+  readonly progress = computed(() => progressFor(this.stage()));
+
+  readonly canOpenJustification = computed(() => this.tatbestandFulfilled());
+
+  readonly canOpenSchuld = computed(
+    () =>
+      this.tatbestandFulfilled() &&
+      this.justificationChosen() &&
+      !this.justified() &&
+      this.justification()?.status !== 'OFFEN',
+  );
+
+  readonly canOpenResult = computed(
+    () =>
+      this.tatbestand()?.status === 'NICHT_ERFUELLT' ||
+      this.justified() ||
+      (this.canOpenSchuld() &&
+        (this.assessment()?.guilt.incapable === true || this.excuseChosen())),
+  );
+
+  constructor() {
+    this.restore();
+  }
+
+  selectDelict(id: string): void {
+    if (!getDelict(id)) return;
+    this.delictId.set(id);
+    this.resetAnswers();
+    this.stage.set('TATBESTAND');
+    this.persist();
+  }
+
+  answerTatbestand(checkId: string, answer: CheckAnswer): void {
+    this.tatbestandAnswers.update((answers) => ({ ...answers, [checkId]: answer }));
+    this.resetDependentStages();
+    this.persist();
+  }
+
+  selectJustification(id: string | null): void {
+    this.justificationId.set(id);
+    this.justificationChosen.set(true);
+    this.justificationAnswers.set({});
+    this.excuseId.set(null);
+    this.excuseChosen.set(false);
+    this.excuseAnswers.set({});
+    this.persist();
+  }
+
+  answerJustification(checkId: string, answer: CheckAnswer): void {
+    this.justificationAnswers.update((answers) => ({ ...answers, [checkId]: answer }));
+    this.persist();
+  }
+
+  answerGuilt(checkId: string, answer: CheckAnswer): void {
+    this.guiltAnswers.update((answers) => ({ ...answers, [checkId]: answer }));
+    this.persist();
+  }
+
+  selectExcuse(id: string | null): void {
+    this.excuseId.set(id);
+    this.excuseChosen.set(true);
+    this.excuseAnswers.set({});
+    this.persist();
+  }
+
+  answerExcuse(checkId: string, answer: CheckAnswer): void {
+    this.excuseAnswers.update((answers) => ({ ...answers, [checkId]: answer }));
+    this.persist();
+  }
+
+  goToStage(stage: DelictStage): void {
+    if (stage === 'AUSWAHL') {
+      this.changeDelict();
+      return;
+    }
+    if (!this.delict()) return;
+    if (stage === 'TATBESTAND') {
+      this.stage.set(stage);
+      this.persist();
+      return;
+    }
+    if (stage === 'RECHTFERTIGUNG' && this.canOpenJustification()) {
+      this.stage.set(stage);
+      this.persist();
+      return;
+    }
+    if (stage === 'SCHULD' && this.canOpenSchuld()) {
+      this.stage.set(stage);
+      this.persist();
+      return;
+    }
+    if (stage === 'ERGEBNIS' && this.canOpenResult()) {
+      this.stage.set(stage);
+      this.persist();
+    }
+  }
+
+  back(): void {
+    const current = this.stage();
+    if (current === 'ERGEBNIS') {
+      this.goToStage(this.canOpenSchuld() ? 'SCHULD' : 'RECHTFERTIGUNG');
+      return;
+    }
+    if (current === 'SCHULD') {
+      this.stage.set('RECHTFERTIGUNG');
+      this.persist();
+      return;
+    }
+    if (current === 'RECHTFERTIGUNG') {
+      this.stage.set('TATBESTAND');
+      this.persist();
+    }
+  }
+
+  /** Prüfung mit demselben Delikt neu beginnen. */
+  restart(): void {
+    if (!this.delict()) {
+      this.stage.set('AUSWAHL');
+      this.persist();
+      return;
+    }
+    this.resetAnswers();
+    this.stage.set('TATBESTAND');
+    this.persist();
+  }
+
+  /** Zurück zur Deliktauswahl. */
+  changeDelict(): void {
+    this.delictId.set(null);
+    this.resetAnswers();
+    this.stage.set('AUSWAHL');
+    this.persist();
+  }
+
+  private resetAnswers(): void {
+    this.tatbestandAnswers.set({});
+    this.justificationId.set(null);
+    this.justificationChosen.set(false);
+    this.justificationAnswers.set({});
+    this.guiltAnswers.set({});
+    this.excuseId.set(null);
+    this.excuseChosen.set(false);
+    this.excuseAnswers.set({});
+  }
+
+  /** Stufe I geändert: Stufen II und III zurücksetzen. */
+  private resetDependentStages(): void {
+    this.justificationId.set(null);
+    this.justificationChosen.set(false);
+    this.justificationAnswers.set({});
+    this.guiltAnswers.set({});
+    this.excuseId.set(null);
+    this.excuseChosen.set(false);
+    this.excuseAnswers.set({});
+    if (this.stage() === 'ERGEBNIS' || this.stage() === 'SCHULD') {
+      this.stage.set('TATBESTAND');
+    }
+  }
+
+  private persist(): void {
+    const data: StoredRun = {
+      stage: this.stage(),
+      delictId: this.delictId(),
+      tatbestandAnswers: { ...this.tatbestandAnswers() },
+      justificationId: this.justificationId(),
+      justificationChosen: this.justificationChosen(),
+      justificationAnswers: { ...this.justificationAnswers() },
+      guiltAnswers: { ...this.guiltAnswers() },
+      excuseId: this.excuseId(),
+      excuseChosen: this.excuseChosen(),
+      excuseAnswers: { ...this.excuseAnswers() },
+    };
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      // Sitzungsspeicher kann blockiert sein; die Prüfung funktioniert ohne Persistenz.
+    }
+  }
+
+  private restore(): void {
+    let raw: string | null = null;
+    try {
+      raw = sessionStorage.getItem(STORAGE_KEY);
+    } catch {
+      return;
+    }
+    if (!raw) return;
+    try {
+      const data = JSON.parse(raw) as Partial<StoredRun>;
+      const delict = getDelict(data.delictId ?? null);
+      if (!delict) return;
+      this.delictId.set(delict.id);
+      this.tatbestandAnswers.set(data.tatbestandAnswers ?? {});
+      this.justificationId.set(data.justificationId ?? null);
+      this.justificationChosen.set(data.justificationChosen === true);
+      this.justificationAnswers.set(data.justificationAnswers ?? {});
+      this.guiltAnswers.set(data.guiltAnswers ?? {});
+      this.excuseId.set(data.excuseId ?? null);
+      this.excuseChosen.set(data.excuseChosen === true);
+      this.excuseAnswers.set(data.excuseAnswers ?? {});
+      this.stage.set(STAGES.includes(data.stage ?? 'AUSWAHL') ? (data.stage as DelictStage) : 'TATBESTAND');
+    } catch {
+      this.stage.set('AUSWAHL');
+    }
+  }
+}
+
+/** Nur für Tests: gespeicherten Durchlauf entfernen. */
+export function clearStoredDelictRun(): void {
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignorieren
+  }
+}

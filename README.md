@@ -229,6 +229,50 @@ Waffen, DGUV/UVV, Umgang mit Menschen, Technik und Rechtsordnung/Staatskunde
 sind nicht Teil der Bibel. Für diese Gebiete stammen die Folgefrage-Antworten
 daher aus Fachwissen (`UNVERIFIED`) und sind im Abschlussbericht gelistet.
 
+## Deliktsaufbau
+
+Eigenständige Lernseite (`/deliktsaufbau`, `src/app/features/deliktsaufbau`)
+neben dem Falltraining. Der Lernende wählt einen Straftatbestand aus dem
+§34a-Prüfungsstoff und prüft ihn in drei sichtbaren Stufen:
+
+1. **Tatbestand** – objektiver und subjektiver Tatbestand, jedes Merkmal einzeln
+2. **Rechtswidrigkeit** – Rechtfertigungsgrund wählen und seine Voraussetzungen prüfen
+3. **Schuld** – Schuldfähigkeit (§§ 19–21 StGB) und Entschuldigungsgründe (§§ 33, 35 StGB)
+
+Jedes Merkmal wird mit „Ja“, „Nein“ oder „Nicht bekannt“ beantwortet. „Nicht
+bekannt“ zählt nie als erfüllt: Die Prüfung bleibt offen und das Ergebnis lautet
+„Prüfung nicht abschließend möglich“. Ein ausgewählter Rechtfertigungs- oder
+Entschuldigungsgrund rechtfertigt nicht automatisch – erst wenn alle
+Voraussetzungen bejaht sind, entfällt die Rechtswidrigkeit bzw. die Schuld.
+
+Rechtlich besonders geregelt:
+
+- § 243 StGB ist ein Regelbeispiel, keine Qualifikation; § 244 StGB ist eine
+  Qualifikation.
+- Merkmalsgruppen (z. B. „körperliche Misshandlung **oder**
+  Gesundheitsschädigung“) sind Alternativen: mindestens eine muss bejaht sein.
+- § 20 StGB verlangt den biologischen Befund **und** die aufgehobene Einsichts-
+  oder Steuerungsfähigkeit. Eine seelische Störung allein genügt nicht.
+- § 21 StGB lässt die Schuld bestehen (Strafmilderung möglich), § 19 StGB führt
+  zur Schuldunfähigkeit.
+- § 33 StGB setzt eine tatsächliche Notwehrlage voraus; Putativnotwehr ist kein
+  Fall des § 33 StGB.
+- § 193 StGB wird nur bei § 185 StGB angeboten.
+- Fehlt der Vorsatz, weist die Seite auf die fahrlässige Begehungsform hin
+  (z. B. § 229 StGB).
+
+Die Seite ist eine Lernhilfe und trifft keine verbindliche rechtliche
+Einzelfallentscheidung.
+
+Daten und Logik:
+
+- `core/data/delict-structure.data.ts` – Delikte, Merkmale, Gruppen,
+  Rechtfertigungs- und Entschuldigungsgründe, Schuldprüfung
+- `core/rules/delict-structure-engine.ts` – Auswertung (`evaluateLevel`,
+  `evaluateDelict`, `assessDelict`, `evaluateGuilt`)
+- `core/services/delict-structure.service.ts` – Prüfzustand, Stufenwechsel,
+  Zurücksetzen abhängiger Stufen, Sicherung in `sessionStorage`
+
 ## Routing
 
 | Route | Inhalt |
@@ -240,6 +284,7 @@ daher aus Fachwissen (`UNVERIFIED`) und sind im Abschlussbericht gelistet.
 | `/scenarios/:id/stage/2` | Stufe 2 |
 | `/scenarios/:id/stage/3` | Stufe 3 |
 | `/scenarios/:id/result` | Ergebnis und Musterlösung |
+| `/deliktsaufbau` | Deliktsaufbau (Tatbestand, Rechtswidrigkeit, Schuld) |
 | `/pruefungssimulation` | Einführung in die Prüfungssimulation |
 | `/pruefungssimulation/durchfuehrung` | Durchführung (27 Fragen) |
 | `/pruefungssimulation/auswertung` | Auswertung und Detailansicht |
@@ -299,6 +344,14 @@ einer richtigen, Rotation der richtigen Antwort, Bestehensgrenze (14/27 und
 13/27), Auswertung je Themengebiet, Ausblenden der Quellkennzeichnungen in der
 Teilnehmeransicht und die Quelldarstellung in der Audit-Ansicht.
 
+Für den Deliktsaufbau (`delict-structure-engine.spec.ts`,
+`delict-structure.service.spec.ts`, `deliktsaufbau.component.spec.ts`)
+zusätzlich: Auswertung von Merkmalen und Alternativgruppen, „Nicht bekannt“ als
+offene Prüfung, § 243 als Regelbeispiel, Qualifikationen, § 19/§ 20/§ 21 StGB,
+§ 33/§ 35 StGB, Zurücksetzen der Stufen II/III bei Änderungen in Stufe I,
+Wiederherstellung nach einem Neuladen und der vollständige Durchlauf bis zum
+Ergebnis.
+
 ## Datenmodell
 
 Zentrale Typen (`src/app/core/models`):
@@ -331,6 +384,22 @@ Zusätzlich (`src/app/core/models/oral-exam.model.ts`):
 
 Die Quellenkennzeichnung (`source`, `verificationStatus`) ist im Datenmodell
 durchgängig nachvollziehbar und wird nur in der Audit-Ansicht angezeigt.
+
+### Datenmodell des Deliktsaufbaus
+
+Zusätzlich (`src/app/core/models/delict-structure.model.ts`):
+
+- `DelictDefinition` – id, paragraph, officialTitle, family, kind, topic, checks, groups, negligence
+- `DelictCheck` – id, label, question, explanation, norm, level (objektiv/subjektiv), group, requires
+- `CheckGroup` – Alternativen, von denen mindestens eine vorliegen muss
+- `JustificationGround` / `ExcuseGround` – Prüfungsmerkmale, Hinweise, Geltungsbereich
+- `GuiltCheck` – §§ 19–21 StGB mit Wirkung auf die Schuld
+- `DelictAssessment` – Auswertung je Stufe, Kandidaten, Ergebnis und Begründung
+
+`kind` unterscheidet `GRUNDDELIKT`, `REGELBEISPIEL`, `QUALIFIKATION`,
+`PRIVILEGIERUNG` und `EIGENSTAENDIG`; `normTextSource` dokumentiert, ob der
+Wortlaut aus der Knowledge Base, aus der geltenden Gesetzesfassung oder gar
+nicht vorliegt.
 
 ### Normdarstellung (offizieller Gesetzestitel)
 

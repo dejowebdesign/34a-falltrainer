@@ -53,6 +53,14 @@ export const routes: Routes = [
     title: '34a Falltrainer – Aufgaben nach Themengebieten',
   },
   {
+    path: 'deliktsaufbau',
+    loadComponent: () =>
+      import('./features/deliktsaufbau/deliktsaufbau.component').then(
+        (m) => m.DeliktsaufbauComponent,
+      ),
+    title: '34a Falltrainer – Deliktsaufbau',
+  },
+  {
     path: 'pruefungssimulation',
     loadComponent: () =>
       import('./features/oral-exam/oral-exam-intro.component').then(

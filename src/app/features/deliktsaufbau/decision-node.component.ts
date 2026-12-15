@@ -1,0 +1,248 @@
+import { Component, computed, input, output } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { CheckAnswer, CheckStatus, DelictCheck } from '../../core/models';
+
+interface AnswerOption {
+  value: CheckAnswer;
+  label: string;
+  hint: string;
+}
+
+/**
+ * Einzelner Prüfknoten eines Entscheidungsbaums.
+ *
+ * Der Knoten ist rein darstellend: Er zeigt Frage, Erklärung und Norm und
+ * meldet die gewählte Antwort nach oben. Die Auswertung bleibt in der Engine.
+ */
+@Component({
+  selector: 'app-decision-node',
+  imports: [MatIconModule],
+  template: `
+    <article
+      class="node"
+      [class.node--ok]="status() === 'ERFUELLT'"
+      [class.node--no]="status() === 'NICHT_ERFUELLT'"
+      [class.node--open]="status() === 'OFFEN' && !!answer()"
+      [class.node--active]="active()"
+      [attr.aria-current]="active() ? 'step' : null"
+    >
+      <header class="node__head">
+        @if (index()) {
+          <span class="node__index" aria-hidden="true">{{ index() }}</span>
+        }
+        <div class="node__title">
+          <h4>{{ check().label }}</h4>
+          <span class="node__norm">{{ check().norm }}</span>
+        </div>
+        <mat-icon class="node__state" aria-hidden="true">{{ stateIcon() }}</mat-icon>
+      </header>
+
+      <p class="node__question">{{ check().question }}</p>
+      <p class="node__explanation">{{ check().explanation }}</p>
+      @if (check().hint) {
+        <p class="node__hint">{{ check().hint }}</p>
+      }
+
+      <div class="node__answers" role="group" [attr.aria-label]="check().question">
+        @for (option of options; track option.value) {
+          <button
+            type="button"
+            class="answer"
+            [class.answer--yes]="option.value === 'JA' && answer() === 'JA'"
+            [class.answer--no]="option.value === 'NEIN' && answer() === 'NEIN'"
+            [class.answer--unknown]="option.value === 'UNBEKANNT' && answer() === 'UNBEKANNT'"
+            [class.answer--selected]="answer() === option.value"
+            [attr.aria-pressed]="answer() === option.value"
+            [title]="option.hint"
+            (click)="answerChange.emit(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+    </article>
+  `,
+  styles: [
+    `
+      :host {
+        display: block;
+      }
+      .node {
+        position: relative;
+        background: var(--delikt-paper);
+        border: 1px solid var(--delikt-ice-border);
+        border-left: 4px solid var(--delikt-steel);
+        border-radius: var(--ft-radius);
+        padding: 0.9rem 1rem 1rem;
+        display: grid;
+        gap: 0.45rem;
+        transition:
+          border-color var(--ft-motion),
+          box-shadow var(--ft-motion),
+          background var(--ft-motion);
+      }
+      .node--ok {
+        border-left-color: var(--delikt-ok-border);
+        background: var(--delikt-ok-surface);
+      }
+      .node--no {
+        border-left-color: var(--delikt-danger-border);
+        background: var(--delikt-danger-surface);
+      }
+      .node--open {
+        border-left-color: var(--delikt-amber-border);
+        background: var(--delikt-amber-surface);
+      }
+      .node--active {
+        border-color: var(--delikt-heading);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--delikt-heading) 30%, transparent);
+      }
+      .node__head {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+      }
+      .node__index {
+        flex: 0 0 auto;
+        display: inline-grid;
+        place-items: center;
+        width: 1.65rem;
+        height: 1.65rem;
+        border-radius: 50%;
+        background: var(--delikt-ice);
+        color: var(--delikt-heading);
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+      .node__title {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .node__title h4 {
+        margin: 0;
+        font-size: 0.98rem;
+        line-height: 1.3;
+        color: var(--delikt-heading);
+      }
+      .node__norm {
+        display: inline-block;
+        margin-top: 0.15rem;
+        font-size: 0.74rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: var(--delikt-steel);
+      }
+      .node__state {
+        flex: 0 0 auto;
+        font-size: 1.25rem;
+        width: 1.25rem;
+        height: 1.25rem;
+        color: var(--delikt-steel);
+      }
+      .node--ok .node__state {
+        color: var(--ft-ok);
+      }
+      .node--no .node__state {
+        color: var(--ft-danger);
+      }
+      .node--open .node__state {
+        color: var(--ft-warn);
+      }
+      .node__question {
+        margin: 0;
+        font-weight: 600;
+        font-size: 0.92rem;
+        line-height: 1.45;
+        color: var(--ft-text);
+      }
+      .node__explanation {
+        margin: 0;
+        font-size: 0.84rem;
+        line-height: 1.5;
+        color: var(--ft-muted);
+      }
+      .node__hint {
+        margin: 0;
+        font-size: 0.8rem;
+        line-height: 1.45;
+        color: var(--delikt-amber);
+      }
+      .node__answers {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-top: 0.15rem;
+      }
+      .answer {
+        flex: 1 1 5.5rem;
+        min-height: 2.4rem;
+        padding: 0.45rem 0.7rem;
+        border-radius: 999px;
+        border: 1px solid var(--delikt-ice-border);
+        background: var(--delikt-paper);
+        color: var(--delikt-heading);
+        font: inherit;
+        font-size: 0.86rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          background var(--ft-motion-fast),
+          border-color var(--ft-motion-fast),
+          color var(--ft-motion-fast);
+      }
+      .answer:hover {
+        border-color: var(--delikt-steel);
+      }
+      .answer:focus-visible {
+        outline: 2px solid var(--delikt-heading);
+        outline-offset: 2px;
+      }
+      .answer--yes {
+        background: var(--ft-ok);
+        border-color: var(--ft-ok);
+        color: #ffffff;
+      }
+      .answer--no {
+        background: var(--ft-danger);
+        border-color: var(--ft-danger);
+        color: #ffffff;
+      }
+      .answer--unknown {
+        background: var(--ft-warn);
+        border-color: var(--ft-warn);
+        color: #ffffff;
+      }
+    `,
+  ],
+})
+export class DecisionNodeComponent {
+  readonly check = input.required<DelictCheck>();
+  readonly answer = input<CheckAnswer | null>(null);
+  readonly status = input<CheckStatus>('OFFEN');
+  readonly index = input<string>('');
+  readonly active = input(false);
+
+  readonly answerChange = output<CheckAnswer>();
+
+  readonly options: AnswerOption[] = [
+    { value: 'JA', label: 'Ja', hint: 'Das Merkmal liegt vor.' },
+    { value: 'NEIN', label: 'Nein', hint: 'Das Merkmal liegt nicht vor.' },
+    {
+      value: 'UNBEKANNT',
+      label: 'Nicht bekannt',
+      hint: 'Der Sachverhalt lässt das Merkmal offen – es wird nicht als erfüllt gewertet.',
+    },
+  ];
+
+  readonly stateIcon = computed(() => {
+    if (!this.answer()) return 'radio_button_unchecked';
+    switch (this.status()) {
+      case 'ERFUELLT':
+        return 'check_circle';
+      case 'NICHT_ERFUELLT':
+        return 'cancel';
+      default:
+        return 'help_outline';
+    }
+  });
+}

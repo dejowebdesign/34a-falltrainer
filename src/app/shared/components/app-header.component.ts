@@ -54,6 +54,7 @@ export const HEADER_SCROLL_THRESHOLD = 16;
             <a mat-button routerLink="/aufgaben-nach-themengebieten" routerLinkActive="active">
               Aufgaben nach Themengebieten
             </a>
+            <a mat-button routerLink="/deliktsaufbau" routerLinkActive="active">Deliktsaufbau</a>
             <a mat-button routerLink="/pruefungssimulation" routerLinkActive="active"
               >Prüfungssimulation</a
             >
@@ -135,6 +136,11 @@ export const HEADER_SCROLL_THRESHOLD = 16;
               (click)="closeMenu()"
             >
               Aufgaben nach Themengebieten
+            </a>
+          </li>
+          <li>
+            <a mat-button routerLink="/deliktsaufbau" routerLinkActive="active" (click)="closeMenu()">
+              Deliktsaufbau
             </a>
           </li>
           <li>

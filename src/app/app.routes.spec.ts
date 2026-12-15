@@ -7,6 +7,7 @@ describe('App-Routen', () => {
     expect(paths).toContain('');
     expect(paths).toContain('scenarios');
     expect(paths).toContain('aufgaben-nach-themengebieten');
+    expect(paths).toContain('deliktsaufbau');
     expect(paths).toContain('scenarios/:id');
     expect(paths).toContain('scenarios/:id/stage/1');
     expect(paths).toContain('scenarios/:id/stage/2');

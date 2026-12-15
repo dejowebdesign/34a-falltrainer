@@ -57,6 +57,8 @@ describe('AppHeaderComponent', () => {
     const navLink = host.querySelector('a[href="/scenarios"]');
     expect(navLink).toBeTruthy();
     expect(navLink?.textContent?.trim()).toBe('Fallbeispiele');
+    const delictLink = host.querySelector('a[href="/deliktsaufbau"]');
+    expect(delictLink?.textContent?.trim()).toBe('Deliktsaufbau');
     const examLink = host.querySelector('a[href="/pruefungssimulation"]');
     expect(examLink).toBeTruthy();
     expect(examLink?.textContent?.trim()).toBe('Prüfungssimulation');
@@ -116,6 +118,7 @@ describe('AppHeaderComponent', () => {
     expect(hrefs).toContain('/');
     expect(hrefs).toContain('/scenarios');
     expect(hrefs).toContain('/aufgaben-nach-themengebieten');
+    expect(hrefs).toContain('/deliktsaufbau');
     expect(hrefs).toContain('/pruefungssimulation');
     expect(hrefs).not.toContain('/strafgesetzbuch');
     expect(hrefs).not.toContain('/bgb');
