@@ -15,6 +15,12 @@ visible stages:
 Never add further visible learning stages. The internal rule engine may check
 more, but the UI stays at three stages plus a result page.
 
+The former learning pages for Strafgesetzbuch, BGB and Jedermannsrechte were
+removed on purpose (routes, features, data, services and models deleted). Do not
+re-add them: the legal knowledge that the case engine, the Themengebiete tasks,
+the Prüfungssimulation and the Lernhilfe need lives in `legal-norms.data.ts`,
+`thematic-tasks.data.ts` and `oral-exam-*.data.ts` and stays there.
+
 ## Authoritative sources
 
 - `34a_bibel_v5_3_1.txt` – **authoritative** legal knowledge base. Do not
@@ -44,34 +50,6 @@ npm run build          # production build -> dist/34a-falltrainer
 npm test               # Karma/Chrome Headless, single run
 npm run test:ci        # ChromeHeadlessNoSandbox for containers
 ```
-
-## Lernseiten (StGB / BGB / Jedermannsrechte)
-
-- Three parallel knowledge pages under `features/strafgesetzbuch`, `features/bgb`
-  and `features/jedermannsrechte` (routes `/strafgesetzbuch`, `/bgb`,
-  `/jedermannsrechte`). They teach by compact cards + a large detail modal, and
-  must stay deliberately reduced to the §34a exam scope – they are **not**
-  legal reference databases.
-- The StGB page is curated in `core/data/criminal-offenses.data.ts`; BGB and
-  Jedermannsrechte use the shared `core/models/learning-topic.model.ts` +
-  `core/data/bgb-topics.data.ts` / `jedermannsrechte-topics.data.ts` and
-  `core/services/learning-topic.service.ts`.
-- Scope rule: only norms the V5.3.1 Bible explicitly names for the Sachkunde or
-  that are directly required to understand a named topic are shown. Do not add
-  further norms "because they are interesting". Explicitly excluded as own cards:
-  §812, §828, §833, §855, §860, §861, §862, §985, §986, §1004 BGB (BGB page) and
-  §§25–27 StGB (Täterschaft/Teilnahme), §§113–115 StGB and general StPO topics
-  (Jedermannsrechte page).
-- Keep the four core categories strictly separated (Anspruch ≠ Befugnis ≠
-  Rechtfertigung ≠ Entschuldigung). §228/§904 BGB keep the official title
-  "Notstand"; "Defensivnotstand"/"Aggressivnotstand" go into
-  `fachlicheEinordnung`.
-- Missing official text is never invented: set `verificationStatus: 'MISSING'`
-  and leave `officialText` empty (e.g. §226, §823 BGB – the Bible has no wording).
-- Reuse `shared/components/topic-card`, `topic-detail`, `core-categories` and
-  `authority-matrix`; the BGB page and the Jedermannsrechte page must not
-  duplicate the same norm with different explanations (BGB = civil-law
-  classification, Jedermannsrechte = "darf ich eingreifen?").
 
 ## Architecture / conventions
 
@@ -165,34 +143,6 @@ Rules:
 - Source/verification flags (`QUESTIONS_TXT`, `AUTHORED_FROM_BIBEL`,
   `AUTHORED_FROM_FACHWISSEN`/`UNVERIFIED`) are data-model and audit-view only.
   They must never appear in the participant-facing exam UI.
-
-## Lernseite „Strafgesetzbuch“
-
-- Standalone feature (`src/app/features/strafgesetzbuch`, route
-  `/strafgesetzbuch`), independent of the three-stage case flow. It is **not** a
-  general StGB database but a curated learning page for §34a GewO.
-- Data lives in `core/data/criminal-offenses.data.ts`:
-  `CRIMINAL_OFFENSES` (delicts) and `LEGAL_BASICS_CARDS` (Allgemeiner Teil /
-  Verfolgung / Unterlassen). Both use the models in
-  `core/models/criminal-offense.model.ts`.
-- Grundlagen cards are a didactic digest of `Grundlagen_Straftaten.pdf`. Täterschaft
-  und Teilnahme (§§ 25–27 StGB, Tatherrschaft, Anstiftung, Beihilfe) and the
-  Fallbeispiel „Der gestohlene Wagen“ are deliberately **not** part of this page;
-  they are a separate learning unit. Do not add them here.
-- Every delict carries `family`, `familyRelation`, `relevanceLevel`,
-  `relevanceReason`, `examRelevance` and `relatedOffenses`. `relatedOffenses`
-  only references existing IDs (guarded by the data spec); `getRelated()` also
-  resolves legacy free-text `distinctions`.
-- `relevanceLevel` drives the UI: `CORE_34A` (star, quick filter), `RELATED_34A`,
-  `NOT_INCLUDE` (filtered out in `CriminalOffenseService`). Never derive
-  relevance from a mere `securityNote` anymore.
-- §123 StGB lives in the dedicated `HAUSRECHT` category. §243 is a
-  `REGELBEISPIEL`, §244/§244a are `QUALIFIKATION` (family `DIEBSTAHL`).
-- The service offers `groupByFamily()` (didactic default grouping) alongside
-  `group()` (penalty classes). The page default sort is `RELEVANCE`.
-- Basics cards open a large learning modal (`LegalBasicsDetailComponent`); the
-  delict detail is the `CriminalOffenseDetailComponent` dialog. No legal logic in
-  templates.
 
 ## Testing notes
 

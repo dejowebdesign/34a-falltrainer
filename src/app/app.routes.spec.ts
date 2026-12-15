@@ -14,8 +14,10 @@ describe('App-Routen', () => {
     expect(paths).toContain('scenarios/:id/result');
   });
 
-  it('enthält die Lernseite Strafgesetzbuch', () => {
-    expect(paths).toContain('strafgesetzbuch');
+  it('enthält die entfernten Lernseiten nicht mehr', () => {
+    for (const removed of ['strafgesetzbuch', 'bgb', 'jedermannsrechte']) {
+      expect(paths).withContext(removed).not.toContain(removed);
+    }
   });
 
   it('enthält die Prüfungssimulations-Routen', () => {

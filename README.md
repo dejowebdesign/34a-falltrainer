@@ -147,7 +147,6 @@ src/
       stage-three/ Stufe 3 – Rechtsgrundlage
       result/      Ergebnis und Musterlösung
       oral-exam/   Mündliche Prüfungssimulation
-      strafgesetzbuch/ Lernseite „Strafgesetzbuch“ (kuratierte Deliktssteckbriefe)
     shared/
       components/  Wiederverwendbare UI-Bausteine
 ```
@@ -245,7 +244,6 @@ daher aus Fachwissen (`UNVERIFIED`) und sind im Abschlussbericht gelistet.
 | `/pruefungssimulation/durchfuehrung` | Durchführung (27 Fragen) |
 | `/pruefungssimulation/auswertung` | Auswertung und Detailansicht |
 | `/pruefungssimulation/audit` | Interne Quellenkennzeichnung (Audit) |
-| `/strafgesetzbuch` | Lernseite Strafgesetzbuch (relevante Delikte) |
 
 ## Technik
 
@@ -350,44 +348,6 @@ Kurzbezeichnungen werden nie als amtlicher Titel ausgegeben: §228 BGB und
 §904 BGB haben beide den Gesetzestitel „Notstand“; „Defensivnotstand“ und
 „Aggressivnotstand“ stehen als `fachlicheEinordnung` getrennt daneben.
 
-### Lernseite „Strafgesetzbuch“ (`src/app/core/models/criminal-offense.model.ts`)
-
-Eigenständige, kuratierte Lernübersicht der für die Sachkundeprüfung
-relevanten Straftatbestände (Route `/strafgesetzbuch`). Bewusst getrennt von
-der juristischen Knowledge Base der Fallengine:
-
-- `CriminalOffense` – id, law, paragraph, officialTitle, category,
-  protectedInterest, objectiveElements, subjectiveElements, intentRequired,
-  negligence, specialSubjectiveElements, minimumPenalty, maximumPenalty,
-  classification (Verbrechen/Vergehen nach § 12 StGB), prosecution,
-  attemptPunishable, attemptExplanation, explanation, relevance,
-  securityNote, distinctions, officialText, sourceUrl, source sowie die
-  didaktischen Felder family, familyRelation, relevanceLevel,
-  relevanceReason, examRelevance und relatedOffenses
-- `NegligenceRelation` – intentional, negligentVariant, negligentNorm,
-  explanation (§ 15 StGB)
-- `ProsecutionInfo` – type (Offizial-/Antragsdelikt), applicationType
-  (absolut/relativ), applicationNorm, explanation
-- `LegalBasicsCard` – Lernkarte eines Grundlagenthemas (Rubrik, Paragraph,
-  Titel, Kurzfassung, Lernabschnitte, Merksatz, Beispiele, Prüfungsrelevanz).
-  Die acht Karten (Verbrechen/Vergehen, Offizial-/Antragsdelikt, Versuch,
-  Rücktritt, Vorsatz, Fahrlässigkeit, Begehen durch Unterlassen,
-  Garantenstellung) sind eine didaktische Aufbereitung der Unterlage
-  `Grundlagen_Straftaten.pdf`.
-- `OffenseSource` / `OffenseSourceType` – Herkunft des amtlichen Wortlauts
-  (`SOURCE_BIBEL`, `SOURCE_GESETZE_IM_INTERNET`, `SOURCE_NOT_IN_BIBEL`,
-  `SOURCE_GRUNDLAGEN_PDF`, `SOURCE_MISSING`)
-
-Täterschaft und Teilnahme (§§ 25–27 StGB, Tatherrschaft, Anstiftung, Beihilfe)
-sowie das Fallbeispiel „Der gestohlene Wagen“ sind bewusst **nicht** Teil dieser
-Lernseite; sie bilden eine eigene Lerneinheit.
-
-Die Daten (`src/app/core/data/criminal-offenses.data.ts`) sind Seed-Daten und
-kein Teil der Fallengine. Wo die Bibel V5.3.1 den amtlichen Wortlaut enthält,
-wird er unverändert übernommen; Delikte, die die Bibel ausdrücklich aus dem
-Bestand ausschließt (§ 263, § 265a, § 266 StGB), werden als
-`SOURCE_NOT_IN_BIBEL` gekennzeichnet und nicht als Bibel-Bestand ausgegeben.
-
 ## Juristische Datenquelle
 
 Maßgebliche Quelle für die juristische Logik ist die Knowledge Base **V5.3.1**
@@ -420,13 +380,6 @@ Die Unterlage ist die didaktische Leitlinie; die juristische Begründung bleibt
 ausschließlich die V5.3.1-Bibel. Die Fallbeispiele der Unterlage werden als
 eigene Seed-Szenarien abgebildet (u. a. Wegnahme aus dem Einkaufswagen,
 Marktschließung/Hausverbot) und nicht in die Knowledge Base eingebaut.
-
-Für die Lernseite „Strafgesetzbuch“ kommt ergänzend die Unterlage
-**`Grundlagen_Straftaten.pdf`** hinzu. Aus ihr stammen die acht Grundlagenkarten
-(Verbrechen/Vergehen, Offizial-/Antragsdelikt, Versuch, Rücktritt, Vorsatz,
-Fahrlässigkeit, Begehen durch Unterlassen, Garantenstellung). Der amtliche
-Wortlaut der führenden Normen (§ 12, 13, 15, 22, 23, 24 StGB) ist hinterlegt und
-mit gesetze-im-internet.de abgeglichen.
 
 ### Fragenbank der Prüfungssimulation
 
