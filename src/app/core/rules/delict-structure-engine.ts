@@ -17,7 +17,7 @@ import {
   JustificationGround,
   LevelEvaluation,
 } from '../models';
-import { GUILT_CHECKS, delictsOfFamily, getExcuse, getJustification } from '../data/delict-structure.data';
+import { GUILT_CHECKS, delictsOfFamily, getDelict, getExcuse, getJustification } from '../data/delict-structure.data';
 
 /** Antworten je Merkmals-ID. */
 export type AnswerMap = Readonly<Record<string, CheckAnswer>>;
@@ -34,12 +34,39 @@ function combineStatus(a: CheckStatus, b: CheckStatus): CheckStatus {
   return 'ERFUELLT';
 }
 
+/** Wertet eine UND-Alternative aus (alle Merkmale müssen bejaht sein). */
+function evaluatePath(
+  ids: readonly string[],
+  excludedBy: readonly string[] | undefined,
+  answers: AnswerMap,
+): CheckStatus {
+  if ((excludedBy ?? []).some((id) => answers[id] === 'NEIN')) return 'NICHT_ERFUELLT';
+  let open = false;
+  for (const id of ids) {
+    const answer = answers[id];
+    if (answer === 'NEIN') return 'NICHT_ERFUELLT';
+    if (answer !== 'JA') open = true;
+  }
+  return open ? 'OFFEN' : 'ERFUELLT';
+}
+
+/** Gruppen, die zu einer Merkmalsliste gehören (nur Gruppen mit Mitgliedern). */
+export function groupsFor(
+  checks: readonly DelictCheck[],
+  groups: readonly CheckGroup[] | undefined,
+): CheckGroup[] {
+  return (groups ?? []).filter((group) => checks.some((check) => check.group === group.id));
+}
+
 /**
  * Wertet eine Ebene (objektiv, subjektiv oder einen Rechtfertigungsgrund) aus.
  *
  * Regeln:
  * - Jedes nicht gruppierte Merkmal muss bejaht sein.
  * - Merkmale einer Gruppe sind Alternativen: mindestens eines muss bejaht sein.
+ * - Alternativen mit `paths` sind UND-Verknüpfungen; `excludedBy` schließt eine
+ *   Alternative aus (z. B. § 243 Abs. 2 StGB).
+ * - Gruppen mit `setId` bilden eine Auswahl: mindestens eine Gruppe muss erfüllt sein.
  * - „Nicht bekannt“ zählt weder als Ja noch als Nein; die Ebene bleibt offen.
  * - Ein einziges verneintes Pflichtmerkmal führt zu „nicht erfüllt“.
  */
@@ -54,22 +81,70 @@ export function evaluateLevel(
     return { check, answer, status: statusOfAnswer(answer) };
   });
 
-  const groupEvaluations = (groups ?? []).map((group) => {
+  const activeGroups = groupsFor(checks, groups);
+
+  const modifierCheckIds = new Set<string>();
+  for (const group of activeGroups) {
+    for (const path of group.paths ?? []) {
+      for (const id of path.excludedBy ?? []) modifierCheckIds.add(id);
+    }
+  }
+
+  const groupEvaluations = activeGroups.map((group) => {
     const members = evaluations.filter((entry) => entry.check.group === group.id);
-    const satisfied = members.find((entry) => entry.answer === 'JA');
-    const allDenied = members.length > 0 && members.every((entry) => entry.answer === 'NEIN');
-    return {
-      group,
-      status: (satisfied ? 'ERFUELLT' : allDenied ? 'NICHT_ERFUELLT' : 'OFFEN') as CheckStatus,
-      satisfiedBy: satisfied?.check.id,
-    };
+    let status: CheckStatus;
+    let satisfiedBy: string | undefined;
+
+    if (group.paths && group.paths.length > 0) {
+      const results = group.paths.map((path) => ({
+        path,
+        status: evaluatePath(path.ids, path.excludedBy, answers),
+      }));
+      const satisfied = results.find((entry) => entry.status === 'ERFUELLT');
+      status = satisfied
+        ? 'ERFUELLT'
+        : results.some((entry) => entry.status === 'OFFEN')
+          ? 'OFFEN'
+          : 'NICHT_ERFUELLT';
+      satisfiedBy = satisfied?.path.ids.join(' + ');
+    } else {
+      const satisfied = members.find((entry) => entry.answer === 'JA');
+      const allDenied = members.length > 0 && members.every((entry) => entry.answer === 'NEIN');
+      status = satisfied ? 'ERFUELLT' : allDenied ? 'NICHT_ERFUELLT' : 'OFFEN';
+      satisfiedBy = satisfied?.check.id;
+    }
+
+    return { group, status, satisfiedBy };
   });
 
-  const direct = evaluations.filter((entry) => !entry.check.group);
+  const setIds = [
+    ...new Set(
+      groupEvaluations.map((entry) => entry.group.setId).filter((id): id is string => !!id),
+    ),
+  ];
+  const setResults = setIds.map((setId) => {
+    const members = groupEvaluations.filter((entry) => entry.group.setId === setId);
+    const status: CheckStatus = members.some((entry) => entry.status === 'ERFUELLT')
+      ? 'ERFUELLT'
+      : members.some((entry) => entry.status === 'OFFEN')
+        ? 'OFFEN'
+        : 'NICHT_ERFUELLT';
+    return { setId, status };
+  });
+
+  const direct = evaluations.filter(
+    (entry) =>
+      !entry.check.group && !entry.check.optional && !modifierCheckIds.has(entry.check.id),
+  );
+  const requiredGroups = groupEvaluations.filter((entry) => !entry.group.setId);
   const failedDirect = direct.filter((entry) => entry.status === 'NICHT_ERFUELLT');
   const openDirect = direct.filter((entry) => entry.status === 'OFFEN');
-  const failedGroup = groupEvaluations.some((entry) => entry.status === 'NICHT_ERFUELLT');
-  const openGroup = groupEvaluations.some((entry) => entry.status === 'OFFEN');
+  const failedGroup =
+    requiredGroups.some((entry) => entry.status === 'NICHT_ERFUELLT') ||
+    setResults.some((entry) => entry.status === 'NICHT_ERFUELLT');
+  const openGroup =
+    requiredGroups.some((entry) => entry.status === 'OFFEN') ||
+    setResults.some((entry) => entry.status === 'OFFEN');
 
   const status: CheckStatus =
     failedDirect.length > 0 || failedGroup
@@ -83,10 +158,21 @@ export function evaluateLevel(
     status,
     checks: evaluations,
     groups: groupEvaluations,
+    modifierCheckIds: [...modifierCheckIds],
     failedCheckIds: evaluations
-      .filter((entry) => entry.status === 'NICHT_ERFUELLT')
+      .filter(
+        (entry) =>
+          entry.status === 'NICHT_ERFUELLT' &&
+          !entry.check.optional &&
+          !modifierCheckIds.has(entry.check.id),
+      )
       .map((entry) => entry.check.id),
-    openCheckIds: evaluations.filter((entry) => entry.status === 'OFFEN').map((entry) => entry.check.id),
+    openCheckIds: evaluations
+      .filter(
+        (entry) =>
+          entry.status === 'OFFEN' && !entry.check.optional && !modifierCheckIds.has(entry.check.id),
+      )
+      .map((entry) => entry.check.id),
     satisfiedCheckIds: evaluations
       .filter((entry) => entry.status === 'ERFUELLT')
       .map((entry) => entry.check.id),
@@ -95,18 +181,11 @@ export function evaluateLevel(
 
 /** Wertet den Tatbestand eines Delikts aus. */
 export function evaluateDelict(delict: DelictDefinition, answers: AnswerMap): DelictEvaluation {
-  const objektiv = evaluateLevel(
-    'OBJEKTIV',
-    delict.checks.filter((check) => check.level === 'OBJEKTIV'),
-    delict.groups,
-    answers,
-  );
-  const subjektiv = evaluateLevel(
-    'SUBJEKTIV',
-    delict.checks.filter((check) => check.level === 'SUBJEKTIV'),
-    undefined,
-    answers,
-  );
+  const objektivChecks = delict.checks.filter((check) => check.level === 'OBJEKTIV');
+  const subjektivChecks = delict.checks.filter((check) => check.level === 'SUBJEKTIV');
+
+  const objektiv = evaluateLevel('OBJEKTIV', objektivChecks, delict.groups, answers);
+  const subjektiv = evaluateLevel('SUBJEKTIV', subjektivChecks, delict.groups, answers);
 
   const contradictions = delict.checks.flatMap((check) => {
     if (answers[check.id] !== 'JA') return [];
@@ -127,17 +206,20 @@ export function evaluateDelict(delict: DelictDefinition, answers: AnswerMap): De
 /**
  * Delikte derselben Familie, die nach den vorliegenden Angaben erfüllt sind.
  *
- * Nur vollständig bejahte Delikte werden als Kandidat geführt; offene
- * Varianten (z. B. ein nicht geprüftes Regelbeispiel) erscheinen nicht als
- * Ergebnis, sondern als Hinweis.
+ * Regelbeispiele, Sonderregelungen und das Grunddelikt des gewählten Eintrags
+ * erscheinen nicht als „ebenfalls erfüllt“ – sie sind keine zusätzliche Tat.
  */
-export function evaluateCandidates(
-  delict: DelictDefinition,
-  answers: AnswerMap,
-): DelictCandidate[] {
+export function evaluateCandidates(delict: DelictDefinition, answers: AnswerMap): DelictCandidate[] {
   return delictsOfFamily(delict.family)
+    .filter(
+      (candidate) =>
+        candidate.id !== delict.id &&
+        candidate.id !== delict.baseDelictId &&
+        candidate.kind !== 'STRAFVERFOLGUNG' &&
+        candidate.kind !== 'PRIVILEGIERUNG',
+    )
     .map((candidate) => ({ delict: candidate, status: evaluateDelict(candidate, answers).status }))
-    .filter((candidate) => candidate.status === 'ERFUELLT' && candidate.delict.id !== delict.id);
+    .filter((candidate) => candidate.status === 'ERFUELLT');
 }
 
 /** Delikte der Familie, deren Zusatzmerkmale noch nicht geprüft sind. */
@@ -147,6 +229,7 @@ export function unexaminedFamilyDelicts(
 ): DelictDefinition[] {
   return delictsOfFamily(delict.family).filter((candidate) => {
     if (candidate.id === delict.id) return false;
+    if (candidate.kind === 'STRAFVERFOLGUNG' || candidate.kind === 'PRIVILEGIERUNG') return false;
     return evaluateDelict(candidate, answers).status === 'OFFEN';
   });
 }
@@ -154,19 +237,27 @@ export function unexaminedFamilyDelicts(
 export function evaluateJustification(
   ground: JustificationGround,
   answers: AnswerMap,
+  delictId?: string | null,
 ): JustificationEvaluation {
-  const level = evaluateLevel('OBJEKTIV', ground.checks, ground.groups, answers);
-  return {
-    ground,
-    level,
-    status: level.status,
-    satisfied: level.status === 'ERFUELLT',
-  };
+  const checks = ground.checks.filter(
+    (check) => !check.onlyForDelicts || (!!delictId && check.onlyForDelicts.includes(delictId)),
+  );
+  const level = evaluateLevel('OBJEKTIV', checks, ground.groups, answers);
+  return { ground, level, status: level.status, satisfied: level.status === 'ERFUELLT' };
 }
 
 export function evaluateExcuse(ground: ExcuseGround, answers: AnswerMap): ExcuseEvaluation {
   const level = evaluateLevel('OBJEKTIV', ground.checks, undefined, answers);
   return { ground, level, status: level.status, satisfied: level.status === 'ERFUELLT' };
+}
+
+/** Deliktsspezifische Rechtswidrigkeitsmerkmale (§ 240 Abs. 2, § 253 Abs. 2 StGB). */
+export function evaluateWrongfulness(
+  delict: DelictDefinition,
+  answers: AnswerMap,
+): LevelEvaluation | undefined {
+  if (!delict.wrongfulness) return undefined;
+  return evaluateLevel('OBJEKTIV', delict.wrongfulness.checks, delict.wrongfulness.groups, answers);
 }
 
 /**
@@ -175,7 +266,8 @@ export function evaluateExcuse(ground: ExcuseGround, answers: AnswerMap): Excuse
  * § 19 und § 20 StGB führen zur Schuldunfähigkeit. § 21 StGB lässt die Schuld
  * bestehen und erlaubt nur eine Strafmilderung. Für § 20 StGB müssen der
  * biologische Befund und die aufgehobene Einsichts- oder Steuerungsfähigkeit
- * zusammen vorliegen.
+ * zusammen vorliegen. Ist eine der Voraussetzungen unbekannt, bleibt die
+ * Schuldfähigkeit offen.
  */
 export function evaluateGuilt(
   capacityAnswers: AnswerMap,
@@ -188,21 +280,21 @@ export function evaluateGuilt(
   });
   const answerOf = (id: string): CheckAnswer | null => capacityAnswers[id] ?? null;
 
-  const child = answerOf('guilt-19') === 'JA';
-  const biological = answerOf('guilt-20-biologisch') === 'JA';
-  const psychological = answerOf('guilt-20-psychologisch') === 'JA';
-  const incapable = child || (biological && psychological);
+  const child = answerOf('guilt-19');
+  const biological = answerOf('guilt-20-biologisch');
+  const psychological = answerOf('guilt-20-psychologisch');
+  const incapable = child === 'JA' || (biological === 'JA' && psychological === 'JA');
   const diminished = answerOf('guilt-21') === 'JA';
 
   let capacityStatus: CheckStatus;
   if (incapable) {
     capacityStatus = 'NICHT_ERFUELLT';
-  } else if (answerOf('guilt-19') === null || answerOf('guilt-19') === 'UNBEKANNT') {
+  } else if (child !== 'NEIN') {
     capacityStatus = 'OFFEN';
-  } else if (biological && (answerOf('guilt-20-psychologisch') === null || answerOf('guilt-20-psychologisch') === 'UNBEKANNT')) {
-    capacityStatus = 'OFFEN';
-  } else {
+  } else if (biological === 'NEIN' || (biological === 'JA' && psychological === 'NEIN')) {
     capacityStatus = 'ERFUELLT';
+  } else {
+    capacityStatus = 'OFFEN';
   }
 
   const ground = getExcuse(excuseId ?? null);
@@ -229,23 +321,37 @@ export function evaluateGuilt(
 }
 
 function failedLabels(evaluation: DelictEvaluation): string[] {
-  const labels = evaluation.objektiv.checks
+  const modifier = new Set(evaluation.objektiv.modifierCheckIds);
+  const objektiv = evaluation.objektiv.checks
+    .filter(
+      (entry) =>
+        entry.status === 'NICHT_ERFUELLT' && !entry.check.optional && !modifier.has(entry.check.id),
+    )
+    .map((entry) => `${entry.check.label} (${entry.check.norm})`);
+  const subjektiv = evaluation.subjektiv.checks
     .filter((entry) => entry.status === 'NICHT_ERFUELLT')
     .map((entry) => `${entry.check.label} (${entry.check.norm})`);
   const groupFailures = evaluation.objektiv.groups
     .filter((group) => group.status === 'NICHT_ERFUELLT')
     .map((group) => group.group.label);
-  return [...labels, ...groupFailures];
+  return [...objektiv, ...subjektiv, ...groupFailures];
 }
 
 function openLabels(evaluation: DelictEvaluation): string[] {
+  const modifier = new Set(evaluation.objektiv.modifierCheckIds);
   return [
     ...evaluation.objektiv.checks
-      .filter((entry) => entry.status === 'OFFEN')
+      .filter(
+        (entry) =>
+          entry.status === 'OFFEN' && !entry.check.optional && !modifier.has(entry.check.id),
+      )
       .map((entry) => entry.check.label),
     ...evaluation.subjektiv.checks
       .filter((entry) => entry.status === 'OFFEN')
       .map((entry) => entry.check.label),
+    ...evaluation.objektiv.groups
+      .filter((group) => group.status === 'OFFEN')
+      .map((group) => group.group.label),
   ];
 }
 
@@ -253,6 +359,7 @@ function openLabels(evaluation: DelictEvaluation): string[] {
 export function assessDelict(
   delict: DelictDefinition,
   tatbestandAnswers: AnswerMap,
+  wrongfulnessAnswers: AnswerMap,
   justificationId: string | null | undefined,
   justificationAnswers: AnswerMap,
   guiltAnswers: AnswerMap,
@@ -260,64 +367,127 @@ export function assessDelict(
   excuseAnswers: AnswerMap,
 ): DelictAssessment {
   const evaluation = evaluateDelict(delict, tatbestandAnswers);
+  const baseDelict = getDelict(delict.baseDelictId ?? null);
+  const base = baseDelict ? evaluateDelict(baseDelict, tatbestandAnswers) : undefined;
   const candidates = evaluateCandidates(delict, tatbestandAnswers);
+  const wrongfulness = evaluateWrongfulness(delict, wrongfulnessAnswers);
   const ground = getJustification(justificationId ?? null);
-  const justification = ground ? evaluateJustification(ground, justificationAnswers) : undefined;
-  const guilt = evaluateGuilt(guiltAnswers, excuseId, excuseAnswers);
+  const justification = ground
+    ? evaluateJustification(ground, justificationAnswers, delict.id)
+    : undefined;
+
+  const wrongfulnessDenied = wrongfulness?.status === 'NICHT_ERFUELLT';
+  const wrongfulnessOpen = wrongfulness?.status === 'OFFEN';
+  const justificationOpen = justification?.status === 'OFFEN';
   const guiltReached =
-    evaluation.status === 'ERFUELLT' && !justification?.satisfied && justification?.status !== 'OFFEN';
+    evaluation.status === 'ERFUELLT' &&
+    !wrongfulnessDenied &&
+    !wrongfulnessOpen &&
+    !justification?.satisfied &&
+    !justificationOpen;
+  const guilt = guiltReached ? evaluateGuilt(guiltAnswers, excuseId, excuseAnswers) : undefined;
+
+  // Bei mehreren erfüllten Stufen gilt die höhere (zuletzt definierte) Qualifikation.
+  const extension = [...(delict.groups ?? [])].reverse().find(
+    (group) =>
+      !!group.setId &&
+      [...evaluation.objektiv.groups, ...evaluation.subjektiv.groups].some(
+        (entry) => entry.group.id === group.id && entry.status === 'ERFUELLT',
+      ),
+  );
 
   const reasons: string[] = [];
   const notes: string[] = [...(delict.hints ?? [])];
 
   let outcome: AssessmentOutcome;
   if (evaluation.status === 'NICHT_ERFUELLT') {
-    outcome = 'KEIN_TATBESTAND';
     const failed = failedLabels(evaluation);
-    reasons.push(
-      failed.length > 0
-        ? `Der Tatbestand ist nicht erfüllt, weil folgende Voraussetzungen verneint wurden: ${failed.join(', ')}.`
-        : 'Der Tatbestand ist nach den ausgewählten Merkmalen nicht erfüllt.',
-    );
-    if (delict.negligence.available && delict.negligence.norm) {
-      notes.push(
-        `Fehlt der Vorsatz, ist die fahrlässige Begehungsform gesondert zu prüfen (${delict.negligence.norm}).`,
+    const extensionFails =
+      base?.status === 'ERFUELLT' &&
+      (delict.kind === 'QUALIFIKATION' ||
+        delict.kind === 'REGELBEISPIEL' ||
+        delict.kind === 'STRAFVERFOLGUNG');
+
+    if (extensionFails && base) {
+      outcome = 'GRUNDTATBESTAND';
+      if (delict.kind === 'REGELBEISPIEL') {
+        reasons.push(
+          `Der ${base.delict.label} (${base.delict.paragraph}) ist erfüllt. Ein besonders schwerer Fall nach ${delict.paragraph} wurde anhand der Angaben nicht festgestellt.`,
+        );
+      } else if (delict.kind === 'STRAFVERFOLGUNG') {
+        reasons.push(
+          `Der ${base.delict.label} (${base.delict.paragraph}) ist erfüllt. Die Sonderregel des ${delict.paragraph} greift nach den Angaben nicht.`,
+        );
+      } else {
+        reasons.push(
+          `Der Grundtatbestand (${base.delict.label}, ${base.delict.paragraph}) ist erfüllt. Die zusätzlichen Voraussetzungen der Qualifikation nach ${delict.paragraph} liegen nicht vor.`,
+        );
+      }
+      if (failed.length > 0) {
+        reasons.push(`Nicht erfüllt sind: ${failed.join(', ')}.`);
+      }
+    } else {
+      outcome = 'KEIN_TATBESTAND';
+      reasons.push(
+        failed.length > 0
+          ? `Der Tatbestand ist nicht erfüllt, weil folgende Voraussetzungen verneint wurden: ${failed.join(', ')}.`
+          : 'Der Tatbestand ist nach den ausgewählten Merkmalen nicht erfüllt.',
       );
+      if (base && base.status !== 'ERFUELLT') {
+        reasons.push(
+          `Auch der Grundtatbestand (${base.delict.label}, ${base.delict.paragraph}) ist nach den Angaben nicht erfüllt.`,
+        );
+      }
+      if (delict.negligence.available && delict.negligence.norm) {
+        notes.push(
+          `Fehlt der Vorsatz, ist die fahrlässige Begehungsform gesondert zu prüfen (${delict.negligence.norm}).`,
+        );
+      }
     }
   } else if (evaluation.status === 'OFFEN') {
     outcome = 'OFFEN';
     const open = openLabels(evaluation);
     reasons.push(
       open.length > 0
-        ? `Die Prüfung ist nicht abschließend möglich: Nicht bekannt oder unbeantwortet sind ${open.join(', ')}.`
-        : 'Die Prüfung ist nicht abschließend möglich, weil Angaben fehlen.',
+        ? `Eine abschließende Bewertung ist nicht möglich, da mindestens eine erforderliche Voraussetzung noch unbekannt ist: ${open.join(', ')}.`
+        : 'Eine abschließende Bewertung ist nicht möglich, da mindestens eine erforderliche Voraussetzung noch unbekannt ist.',
+    );
+  } else if (wrongfulnessDenied) {
+    outcome = 'NICHT_RECHTSWIDRIG';
+    reasons.push(
+      `Der Tatbestand ist erfüllt, die Tat ist jedoch nicht rechtswidrig: ${delict.wrongfulness?.label ?? 'die Rechtswidrigkeit'} ist nach den Angaben nicht gegeben.`,
+    );
+  } else if (wrongfulnessOpen) {
+    outcome = 'OFFEN';
+    reasons.push(
+      `Die Rechtswidrigkeit ist noch nicht abschließend geklärt: ${delict.wrongfulness?.label ?? 'ein Rechtswidrigkeitsmerkmal'} ist unbekannt.`,
     );
   } else if (justification?.satisfied) {
     outcome = 'GERECHTFERTIGT';
     reasons.push(
-      `Der Tatbestand ist erfüllt, aber ${justification.ground.label} (${justification.ground.paragraph}) ist nach den Angaben erfüllt. Die Handlung ist nicht rechtswidrig.`,
+      `Der Tatbestand ist erfüllt, die Rechtswidrigkeit entfällt jedoch aufgrund des festgestellten Rechtfertigungsgrundes ${justification.ground.label} (${justification.ground.paragraph}).`,
     );
-  } else if (justification && justification.status === 'OFFEN') {
+  } else if (justificationOpen) {
     outcome = 'OFFEN';
     reasons.push(
-      `Die Voraussetzungen von ${justification.ground.label} (${justification.ground.paragraph}) sind noch nicht vollständig geklärt.`,
+      `Die Voraussetzungen von ${justification?.ground.label} (${justification?.ground.paragraph}) sind noch nicht vollständig geklärt.`,
     );
-  } else if (guilt.incapable) {
+  } else if (guilt?.incapable) {
     outcome = 'SCHULDUNFAEHIG';
     reasons.push(
       guilt.capacity.checks.find((entry) => entry.check.id === 'guilt-19')?.answer === 'JA'
         ? 'Der Täter war bei der Tat noch nicht 14 Jahre alt und damit schuldunfähig (§ 19 StGB).'
         : 'Die Voraussetzungen der Schuldunfähigkeit nach § 20 StGB sind nach den Angaben erfüllt. Eine Strafbarkeit scheidet aus.',
     );
-  } else if (guilt.capacity.status === 'OFFEN') {
+  } else if (guilt?.capacity.status === 'OFFEN') {
     outcome = 'OFFEN';
     reasons.push('Die Schuldfähigkeit ist noch nicht abschließend geklärt.');
-  } else if (guilt.excuse?.satisfied) {
+  } else if (guilt?.excuse?.satisfied) {
     outcome = 'ENTSCHULDIGT';
     reasons.push(
-      `Die Tat ist rechtswidrig, aber ${guilt.excuse.ground.label} (${guilt.excuse.ground.paragraph}) ist nach den Angaben erfüllt. Es fehlt an der Schuld.`,
+      `Tatbestand und Rechtswidrigkeit liegen vor. Die Strafbarkeit entfällt jedoch wegen des festgestellten Entschuldigungsgrundes ${guilt.excuse.ground.label} (${guilt.excuse.ground.paragraph}).`,
     );
-  } else if (guilt.excuse && guilt.excuse.status === 'OFFEN') {
+  } else if (guilt?.excuse && guilt.excuse.status === 'OFFEN') {
     outcome = 'OFFEN';
     reasons.push(
       `Die Voraussetzungen von ${guilt.excuse.ground.label} (${guilt.excuse.ground.paragraph}) sind noch nicht vollständig geklärt.`,
@@ -329,7 +499,12 @@ export function assessDelict(
     );
   }
 
-  if (guilt.diminished && outcome !== 'SCHULDUNFAEHIG') {
+  for (const entry of [...evaluation.objektiv.checks, ...evaluation.subjektiv.checks]) {
+    if (entry.check.optional && entry.answer === 'JA') {
+      notes.push(`${entry.check.norm}: ${entry.check.label} liegt vor.`);
+    }
+  }
+  if (guilt?.diminished) {
     notes.push(
       'Verminderte Schuldfähigkeit (§ 21 StGB) beseitigt die Schuld nicht; die Strafe kann gemildert werden (§ 49 Abs. 1 StGB).',
     );
@@ -351,9 +526,7 @@ export function assessDelict(
       `Widersprüchliche Angaben: „${check?.label ?? contradiction.checkId}“ wurde bejaht, obwohl „${required?.label ?? contradiction.requiresId}“ verneint wurde. Bitte prüfen.`,
     );
   }
-  const unexamined = unexaminedFamilyDelicts(delict, tatbestandAnswers).filter(
-    (candidate) => candidate.kind !== 'PRIVILEGIERUNG',
-  );
+  const unexamined = unexaminedFamilyDelicts(delict, tatbestandAnswers);
   if (evaluation.status === 'ERFUELLT' && unexamined.length > 0) {
     notes.push(
       `Weitere Deliktsformen setzen zusätzliche Merkmale voraus und sind gesondert zu prüfen: ${unexamined
@@ -365,7 +538,10 @@ export function assessDelict(
   return {
     delict,
     evaluation,
+    base,
     candidates,
+    wrongfulness,
+    extension,
     justification,
     guilt,
     guiltReached,
@@ -380,6 +556,13 @@ export function headlineFor(outcome: AssessmentOutcome, delict: DelictDefinition
   const headlines: Record<AssessmentOutcome, string> = {
     STRAFBAR: `Strafbarkeit nach ${delict.paragraph} grundsätzlich gegeben`,
     KEIN_TATBESTAND: 'Keine Strafbarkeit wegen fehlenden Tatbestands',
+    GRUNDTATBESTAND:
+      delict.kind === 'REGELBEISPIEL'
+        ? `Grundtatbestand erfüllt – kein besonders schwerer Fall nach ${delict.paragraph}`
+        : delict.kind === 'STRAFVERFOLGUNG'
+          ? `Grundtatbestand erfüllt – ${delict.paragraph} greift nicht`
+          : `Grundtatbestand erfüllt – Qualifikation nach ${delict.paragraph} nicht erfüllt`,
+    NICHT_RECHTSWIDRIG: 'Tatbestand erfüllt, aber nicht rechtswidrig',
     GERECHTFERTIGT: 'Keine Strafbarkeit wegen gerechtfertigten Handelns',
     SCHULDUNFAEHIG: 'Keine Strafbarkeit wegen Schuldunfähigkeit',
     ENTSCHULDIGT: 'Keine Strafbarkeit wegen fehlender Schuld',

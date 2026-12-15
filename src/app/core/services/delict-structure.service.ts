@@ -19,6 +19,7 @@ import {
   assessDelict,
   evaluateDelict,
   evaluateJustification,
+  evaluateWrongfulness,
   progressFor,
 } from '../rules/delict-structure-engine';
 
@@ -26,6 +27,7 @@ interface StoredRun {
   stage: DelictStage;
   delictId: string | null;
   tatbestandAnswers: Record<string, CheckAnswer>;
+  wrongfulnessAnswers: Record<string, CheckAnswer>;
   justificationId: string | null;
   justificationChosen: boolean;
   justificationAnswers: Record<string, CheckAnswer>;
@@ -53,6 +55,7 @@ export class DelictStructureService {
   readonly stage = signal<DelictStage>('AUSWAHL');
   readonly delictId = signal<string | null>(null);
   readonly tatbestandAnswers = signal<AnswerMap>({});
+  readonly wrongfulnessAnswers = signal<AnswerMap>({});
   readonly justificationId = signal<string | null>(null);
   readonly justificationChosen = signal(false);
   readonly justificationAnswers = signal<AnswerMap>({});
@@ -78,11 +81,23 @@ export class DelictStructureService {
     );
   });
 
+  /** Deliktsspezifische Rechtswidrigkeitsmerkmale (§ 240 Abs. 2, § 253 Abs. 2 StGB). */
+  readonly wrongfulness = computed(() => {
+    const delict = this.delict();
+    return delict ? evaluateWrongfulness(delict, this.wrongfulnessAnswers()) : undefined;
+  });
+
+  readonly wrongfulnessDenied = computed(() => this.wrongfulness()?.status === 'NICHT_ERFUELLT');
+
+  readonly wrongfulnessOpen = computed(() => this.wrongfulness()?.status === 'OFFEN');
+
   readonly justificationGround = computed(() => getJustification(this.justificationId()));
 
   readonly justification = computed<JustificationEvaluation | null>(() => {
     const ground = this.justificationGround();
-    return ground ? evaluateJustification(ground, this.justificationAnswers()) : null;
+    return ground
+      ? evaluateJustification(ground, this.justificationAnswers(), this.delictId())
+      : null;
   });
 
   readonly justified = computed(() => this.justification()?.satisfied === true);
@@ -95,6 +110,7 @@ export class DelictStructureService {
     return assessDelict(
       delict,
       this.tatbestandAnswers(),
+      this.wrongfulnessAnswers(),
       this.justificationId(),
       this.justificationAnswers(),
       this.guiltAnswers(),
@@ -110,6 +126,8 @@ export class DelictStructureService {
   readonly canOpenSchuld = computed(
     () =>
       this.tatbestandFulfilled() &&
+      !this.wrongfulnessDenied() &&
+      !this.wrongfulnessOpen() &&
       this.justificationChosen() &&
       !this.justified() &&
       this.justification()?.status !== 'OFFEN',
@@ -118,9 +136,10 @@ export class DelictStructureService {
   readonly canOpenResult = computed(
     () =>
       this.tatbestand()?.status === 'NICHT_ERFUELLT' ||
+      this.wrongfulnessDenied() ||
       this.justified() ||
       (this.canOpenSchuld() &&
-        (this.assessment()?.guilt.incapable === true || this.excuseChosen())),
+        (this.assessment()?.guilt?.incapable === true || this.excuseChosen())),
   );
 
   constructor() {
@@ -136,8 +155,17 @@ export class DelictStructureService {
   }
 
   answerTatbestand(checkId: string, answer: CheckAnswer): void {
+    const before = this.tatbestand()?.status;
     this.tatbestandAnswers.update((answers) => ({ ...answers, [checkId]: answer }));
-    this.resetDependentStages();
+    // Nur zurücksetzen, wenn sich das Ergebnis des Tatbestands tatsächlich ändert.
+    if (this.tatbestand()?.status !== before) {
+      this.resetDependentStages();
+    }
+    this.persist();
+  }
+
+  answerWrongfulness(checkId: string, answer: CheckAnswer): void {
+    this.wrongfulnessAnswers.update((answers) => ({ ...answers, [checkId]: answer }));
     this.persist();
   }
 
@@ -239,6 +267,7 @@ export class DelictStructureService {
 
   private resetAnswers(): void {
     this.tatbestandAnswers.set({});
+    this.wrongfulnessAnswers.set({});
     this.justificationId.set(null);
     this.justificationChosen.set(false);
     this.justificationAnswers.set({});
@@ -250,6 +279,7 @@ export class DelictStructureService {
 
   /** Stufe I geändert: Stufen II und III zurücksetzen. */
   private resetDependentStages(): void {
+    this.wrongfulnessAnswers.set({});
     this.justificationId.set(null);
     this.justificationChosen.set(false);
     this.justificationAnswers.set({});
@@ -267,6 +297,7 @@ export class DelictStructureService {
       stage: this.stage(),
       delictId: this.delictId(),
       tatbestandAnswers: { ...this.tatbestandAnswers() },
+      wrongfulnessAnswers: { ...this.wrongfulnessAnswers() },
       justificationId: this.justificationId(),
       justificationChosen: this.justificationChosen(),
       justificationAnswers: { ...this.justificationAnswers() },
@@ -296,6 +327,7 @@ export class DelictStructureService {
       if (!delict) return;
       this.delictId.set(delict.id);
       this.tatbestandAnswers.set(data.tatbestandAnswers ?? {});
+      this.wrongfulnessAnswers.set(data.wrongfulnessAnswers ?? {});
       this.justificationId.set(data.justificationId ?? null);
       this.justificationChosen.set(data.justificationChosen === true);
       this.justificationAnswers.set(data.justificationAnswers ?? {});

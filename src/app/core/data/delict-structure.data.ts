@@ -30,6 +30,15 @@ const vorsatz: DelictCheck = subj({
   norm: '§ 15 StGB',
 });
 
+const vorsatzKv: DelictCheck = subj({
+  id: 'subj-vorsatz',
+  label: 'Vorsatz hinsichtlich der Körperverletzung',
+  question: 'Handelte der Täter hinsichtlich der Körperverletzung vorsätzlich?',
+  explanation:
+    'Der Vorsatz muss die Körperverletzung (§ 223 StGB) umfassen. Die schwere Folge nach § 226 StGB braucht nach § 18 StGB nur fahrlässig verursacht zu sein.',
+  norm: '§ 15 StGB',
+});
+
 const fahrlaessigkeit: DelictCheck = subj({
   id: 'subj-fahrlaessigkeit',
   label: 'Fahrlässigkeit',
@@ -130,13 +139,22 @@ const diebstahl243: DelictDefinition = {
     '§ 243 StGB ist kein eigenständiger Straftatbestand, sondern ein Regelbeispiel für einen besonders schweren Fall des Diebstahls. Es wird innerhalb des § 242 StGB geprüft; die Strafdrohung wird angehoben, der Tatbestand bleibt der Diebstahl.',
   topic: 'Diebstahl und Unterschlagung',
   examNote:
-    'Prüfungsrelevant: Einbruchdiebstahl und besonders gesicherte Sachen. Wichtig ist die Abgrenzung zur Qualifikation nach § 244 StGB.',
+    'Prüfungsrelevant: Einbruchdiebstahl, besonders gesicherte Sachen und der Diebstahl unter Ausnutzung einer Hilflosigkeit. Wichtig ist die Abgrenzung zur Qualifikation nach § 244 StGB.',
   baseDelictId: 'diebstahl',
   groups: [
     {
       id: 'rb-243',
       label: 'Regelbeispiel nach § 243 Abs. 1 StGB',
-      note: 'Mindestens eines der Regelbeispiele muss vorliegen. Es handelt sich um eine Strafzumessungsregel, nicht um einen eigenen Tatbestand.',
+      note: 'Mindestens eines der sieben Regelbeispiele muss vorliegen. Es handelt sich um eine Strafzumessungsregel, nicht um einen eigenen Tatbestand.',
+      paths: [
+        { ids: ['rb-243-einbruch'], excludedBy: ['rb-243-nicht-geringwertig'] },
+        { ids: ['rb-243-behaeltnis'], excludedBy: ['rb-243-nicht-geringwertig'] },
+        { ids: ['rb-243-gewerbsmaessig'], excludedBy: ['rb-243-nicht-geringwertig'] },
+        { ids: ['rb-243-religioes'], excludedBy: ['rb-243-nicht-geringwertig'] },
+        { ids: ['rb-243-bedeutung'], excludedBy: ['rb-243-nicht-geringwertig'] },
+        { ids: ['rb-243-hilflosigkeit'], excludedBy: ['rb-243-nicht-geringwertig'] },
+        { ids: ['rb-243-waffe'] },
+      ],
     },
   ],
   checks: [
@@ -177,20 +195,42 @@ const diebstahl243: DelictDefinition = {
     }),
     obj({
       id: 'rb-243-bedeutung',
-      label: 'Sache von Bedeutung für Wissenschaft, Kunst oder Geschichte',
+      label: 'Sache von Bedeutung in öffentlicher Sammlung oder Ausstellung',
       question:
-        'Wurde eine Sache von Bedeutung für Wissenschaft, Kunst, Geschichte oder technische Entwicklung gestohlen, die besonders gegen Wegnahme gesichert war?',
-      explanation: 'Regelbeispiel des § 243 Abs. 1 Nr. 5 StGB.',
+        'Wurde eine Sache von Bedeutung für Wissenschaft, Kunst, Geschichte oder die technische Entwicklung gestohlen, die sich in einer allgemein zugänglichen Sammlung befindet oder öffentlich ausgestellt ist?',
+      explanation:
+        'Regelbeispiel des § 243 Abs. 1 Nr. 5 StGB: Erfasst sind Sachen von Bedeutung, die der Allgemeinheit in einer Sammlung oder Ausstellung zugänglich sind.',
       norm: '§ 243 Abs. 1 Nr. 5 StGB',
       group: 'rb-243',
     }),
     obj({
-      id: 'rb-243-nicht-geringwertig',
-      label: 'Keine geringwertige Sache',
-      question: 'Bezieht sich die Tat nicht (nur) auf eine geringwertige Sache?',
+      id: 'rb-243-hilflosigkeit',
+      label: 'Ausnutzen von Hilflosigkeit, Unglücksfall oder gemeiner Gefahr',
+      question:
+        'Hat der Täter gestohlen, indem er die Hilflosigkeit einer anderen Person, einen Unglücksfall oder eine gemeine Gefahr ausnutzte?',
       explanation:
-        'Nach § 243 Abs. 2 StGB liegt ein besonders schwerer Fall nicht vor, wenn sich die Tat auf eine geringwertige Sache bezieht.',
+        'Regelbeispiel des § 243 Abs. 1 Nr. 6 StGB: Die besondere Schutzbedürftigkeit der betroffenen Person erhöht den Unrechtsgehalt.',
+      norm: '§ 243 Abs. 1 Nr. 6 StGB',
+      group: 'rb-243',
+    }),
+    obj({
+      id: 'rb-243-waffe',
+      label: 'Diebstahl von Waffen, Kriegswaffen oder Sprengstoff',
+      question:
+        'Wurde eine erlaubnispflichtige Handfeuerwaffe, ein Maschinengewehr, eine Maschinenpistole, ein voll- oder halbautomatisches Gewehr, eine Sprengstoff enthaltende Kriegswaffe oder Sprengstoff gestohlen?',
+      explanation:
+        'Regelbeispiel des § 243 Abs. 1 Nr. 7 StGB: Für diese Gegenstände gilt der Ausschluss nach Absatz 2 nicht.',
+      norm: '§ 243 Abs. 1 Nr. 7 StGB',
+      group: 'rb-243',
+    }),
+    obj({
+      id: 'rb-243-nicht-geringwertig',
+      label: 'Keine geringwertige Sache (nur Nr. 1 bis 6)',
+      question: 'Bezieht sich die Tat auf mehr als eine geringwertige Sache?',
+      explanation:
+        'Nach § 243 Abs. 2 StGB ist ein besonders schwerer Fall in den Fällen des Absatzes 1 Satz 2 Nr. 1 bis 6 ausgeschlossen, wenn sich die Tat auf eine geringwertige Sache bezieht. Für Nr. 7 gilt der Ausschluss nicht.',
       norm: '§ 243 Abs. 2 StGB',
+      hint: 'Diese Prüfung ist kein eigenes Tatbestandsmerkmal: Sie schließt nur die Regelbeispiele Nr. 1 bis 6 aus.',
     }),
     ...diebstahlSubjektiv,
   ],
@@ -296,14 +336,6 @@ const unterschlagung: DelictDefinition = {
       norm: '§ 246 Abs. 1 StGB',
     }),
     obj({
-      id: 'obj-keine-wegnahme',
-      label: 'Keine Wegnahme',
-      question: 'Fehlt es an einer Wegnahme im Sinne des § 242 StGB?',
-      explanation:
-        'Liegt eine Wegnahme vor, ist der Diebstahl vorrangig zu prüfen; § 246 StGB ist subsidiär.',
-      norm: '§ 246 Abs. 1 StGB',
-    }),
-    obj({
       id: 'obj-zueignung-rechtswidrig',
       label: 'Rechtswidrige Zueignung',
       question: 'War die Zueignung rechtswidrig?',
@@ -338,10 +370,10 @@ const diebstahl248a: DelictDefinition = {
   paragraph: '§ 248a StGB',
   officialTitle: 'Diebstahl und Unterschlagung geringwertiger Sachen',
   family: 'DIEBSTAHL',
-  kind: 'PRIVILEGIERUNG',
-  kindLabel: 'Privilegierung – kein eigener Tatbestand',
+  kind: 'STRAFVERFOLGUNG',
+  kindLabel: 'Strafverfolgungsregelung – kein eigener Tatbestand',
   kindExplanation:
-    '§ 248a StGB ist kein eigenständiger Straftatbestand, sondern eine Sonderregel für Diebstahl und Unterschlagung geringwertiger Sachen: Die Tat wird nur auf Antrag verfolgt.',
+    '§ 248a StGB ist keine Privilegierung und keine eigene Strafnorm: Die Norm regelt die Strafverfolgung (Antragsdelikt) für Diebstahl und Unterschlagung geringwertiger Sachen. Der Strafrahmen der §§ 242, 246 StGB bleibt unverändert.',
   topic: 'Diebstahl und Unterschlagung',
   examNote: 'Prüfungsrelevant: Bagatellgrenze und Antragserfordernis – die Tat bleibt Diebstahl oder Unterschlagung.',
   baseDelictId: 'diebstahl',
@@ -418,13 +450,28 @@ const raub250: DelictDefinition = {
     '§ 250 StGB enthält Qualifikationen des Raubes. Absatz 1 erhöht die Mindeststrafe auf drei Jahre, Absatz 2 auf fünf Jahre.',
   topic: 'Raub, räuberischer Diebstahl und Erpressung',
   examNote:
-    'Prüfungsrelevant: Waffe oder gefährliches Werkzeug, Bandenraub und die Gefahr schwerer Gesundheitsschädigung.',
+    'Prüfungsrelevant: Waffe oder gefährliches Werkzeug, Bandenraub und die Gefahr schwerer Gesundheitsschädigung. Absatz 1 und Absatz 2 sind getrennt zu prüfen.',
   baseDelictId: 'raub',
   groups: [
     {
-      id: 'qual-250',
-      label: 'Qualifikationsmerkmal nach § 250 StGB',
-      note: 'Mindestens eine gesetzliche Variante muss vorliegen. Absatz 1 (nicht unter drei Jahren) und Absatz 2 (nicht unter fünf Jahren) sind getrennt zu prüfen.',
+      id: 'qual-250-abs1',
+      setId: 'qual-250',
+      norm: '§ 250 Abs. 1 StGB',
+      label: 'Qualifikation nach § 250 Abs. 1 StGB',
+      note: 'Mindestens eine Variante des Absatzes 1 muss vorliegen (Freiheitsstrafe nicht unter drei Jahren).',
+    },
+    {
+      id: 'qual-250-abs2',
+      setId: 'qual-250',
+      norm: '§ 250 Abs. 2 StGB',
+      label: 'Qualifikation nach § 250 Abs. 2 StGB',
+      note: 'Mindestens eine Variante des Absatzes 2 muss vorliegen (Freiheitsstrafe nicht unter fünf Jahren).',
+      paths: [
+        { ids: ['qual-250-waffe-verwendet'] },
+        { ids: ['qual-250-bande', 'qual-250-bande-waffe'] },
+        { ids: ['qual-250-misshandlung'] },
+        { ids: ['qual-250-todesgefahr'] },
+      ],
     },
   ],
   checks: [
@@ -450,7 +497,7 @@ const raub250: DelictDefinition = {
       question: 'Führte der Täter oder ein anderer Beteiligter am Raub eine Waffe oder ein anderes gefährliches Werkzeug bei sich?',
       explanation: '§ 250 Abs. 1 Nr. 1 Buchst. a StGB – Mindeststrafe drei Jahre.',
       norm: '§ 250 Abs. 1 Nr. 1 Buchst. a StGB',
-      group: 'qual-250',
+      group: 'qual-250-abs1',
     }),
     obj({
       id: 'qual-250-werkzeug',
@@ -458,7 +505,7 @@ const raub250: DelictDefinition = {
       question: 'Führte der Täter ein Werkzeug oder Mittel bei sich, um Widerstand durch Gewalt oder Drohung zu überwinden?',
       explanation: '§ 250 Abs. 1 Nr. 1 Buchst. b StGB.',
       norm: '§ 250 Abs. 1 Nr. 1 Buchst. b StGB',
-      group: 'qual-250',
+      group: 'qual-250-abs1',
     }),
     obj({
       id: 'qual-250-gesundheitsgefahr',
@@ -466,7 +513,7 @@ const raub250: DelictDefinition = {
       question: 'Wurde eine andere Person durch die Tat in die Gefahr einer schweren Gesundheitsschädigung gebracht?',
       explanation: '§ 250 Abs. 1 Nr. 1 Buchst. c StGB.',
       norm: '§ 250 Abs. 1 Nr. 1 Buchst. c StGB',
-      group: 'qual-250',
+      group: 'qual-250-abs1',
     }),
     obj({
       id: 'qual-250-bande',
@@ -474,7 +521,7 @@ const raub250: DelictDefinition = {
       question: 'Beging der Täter den Raub als Mitglied einer Bande unter Mitwirkung eines anderen Bandenmitglieds?',
       explanation: '§ 250 Abs. 1 Nr. 2 StGB.',
       norm: '§ 250 Abs. 1 Nr. 2 StGB',
-      group: 'qual-250',
+      group: 'qual-250-abs1',
     }),
     obj({
       id: 'qual-250-waffe-verwendet',
@@ -482,7 +529,7 @@ const raub250: DelictDefinition = {
       question: 'Wurde bei der Tat eine Waffe oder ein anderes gefährliches Werkzeug verwendet?',
       explanation: '§ 250 Abs. 2 Nr. 1 StGB – Mindeststrafe fünf Jahre.',
       norm: '§ 250 Abs. 2 Nr. 1 StGB',
-      group: 'qual-250',
+      group: 'qual-250-abs2',
     }),
     obj({
       id: 'qual-250-bande-waffe',
@@ -490,7 +537,7 @@ const raub250: DelictDefinition = {
       question: 'Führte im Fall des Bandenraubs ein Beteiligter eine Waffe bei sich?',
       explanation: '§ 250 Abs. 2 Nr. 2 StGB.',
       norm: '§ 250 Abs. 2 Nr. 2 StGB',
-      group: 'qual-250',
+      group: 'qual-250-abs2',
     }),
     obj({
       id: 'qual-250-misshandlung',
@@ -498,7 +545,7 @@ const raub250: DelictDefinition = {
       question: 'Wurde eine andere Person bei der Tat körperlich schwer misshandelt?',
       explanation: '§ 250 Abs. 2 Nr. 3 Buchst. a StGB.',
       norm: '§ 250 Abs. 2 Nr. 3 Buchst. a StGB',
-      group: 'qual-250',
+      group: 'qual-250-abs2',
     }),
     obj({
       id: 'qual-250-todesgefahr',
@@ -506,7 +553,7 @@ const raub250: DelictDefinition = {
       question: 'Wurde eine andere Person durch die Tat in die Gefahr des Todes gebracht?',
       explanation: '§ 250 Abs. 2 Nr. 3 Buchst. b StGB.',
       norm: '§ 250 Abs. 2 Nr. 3 Buchst. b StGB',
-      group: 'qual-250',
+      group: 'qual-250-abs2',
     }),
     ...diebstahlSubjektiv,
   ],
@@ -527,7 +574,7 @@ const raeuberischerDiebstahl: DelictDefinition = {
   kind: 'EIGENSTAENDIG',
   kindLabel: 'Eigenständiger Tatbestand',
   kindExplanation:
-    '§ 252 StGB ist kein Raub: Der Diebstahl ist bereits vollendet, wenn der Täter beim Betreten auf frischer Tat Gewalt oder Drohungen einsetzt, um die Beute zu behalten.',
+    '§ 252 StGB ist kein Raub: Der Diebstahl ist bereits vollendet, wenn der Täter bei der Tat auf frischer Tat betroffen wird und dann Gewalt oder Drohungen einsetzt, um die Beute zu behalten.',
   topic: 'Raub, räuberischer Diebstahl und Erpressung',
   examNote:
     'Kernwissen: Abgrenzung zu § 249 StGB – die Nötigung dient hier der Beutesicherung, nicht der Wegnahme.',
@@ -556,15 +603,6 @@ const raeuberischerDiebstahl: DelictDefinition = {
       norm: '§ 252 StGB',
       requires: ['obj-vollendeter-diebstahl'],
     }),
-    obj({
-      id: 'obj-beutesicherung',
-      label: 'Handeln zur Beutesicherung',
-      question: 'Handelte der Täter, um sich im Besitz des gestohlenen Gutes zu erhalten?',
-      explanation:
-        'Die Nötigung muss der Beutesicherung dienen; fehlt dieser Zusammenhang, kommt eher Raub oder Nötigung in Betracht.',
-      norm: '§ 252 StGB',
-      requires: ['obj-vollendeter-diebstahl'],
-    }),
     subj({
       id: 'subj-vorsatz',
       label: 'Vorsatz',
@@ -575,8 +613,9 @@ const raeuberischerDiebstahl: DelictDefinition = {
     subj({
       id: 'subj-besitzerhaltungsabsicht',
       label: 'Absicht der Besitzerhaltung',
-      question: 'Wollte der Täter sich den Besitz an der gestohlenen Sache erhalten?',
-      explanation: '§ 252 StGB verlangt die Absicht, sich im Besitz des gestohlenen Gutes zu erhalten.',
+      question: 'Wollte der Täter sich im Besitz des gestohlenen Gutes erhalten?',
+      explanation:
+        '§ 252 StGB verlangt die Absicht, sich im Besitz des gestohlenen Gutes zu erhalten. Fehlt dieser Zusammenhang, kommt eher Raub oder Nötigung in Betracht.',
       norm: '§ 252 StGB',
     }),
   ],
@@ -627,13 +666,6 @@ const erpressung: DelictDefinition = {
       norm: '§ 253 Abs. 1 StGB',
     }),
     obj({
-      id: 'obj-verwerflichkeit',
-      label: 'Verwerflichkeit der Nötigung',
-      question: 'Ist die Anwendung der Gewalt oder die Androhung des Übels zu dem angestrebten Zweck verwerflich?',
-      explanation: 'Nach § 253 Abs. 2 StGB ist die Tat rechtswidrig, wenn Mittel und Zweck als verwerflich anzusehen sind.',
-      norm: '§ 253 Abs. 2 StGB',
-    }),
-    obj({
       id: 'obj-stoffgleichheit',
       label: 'Stoffgleichheit von Nachteil und Bereicherung',
       question: 'Entspricht der angestrebte Vermögensvorteil dem zugefügten Nachteil?',
@@ -650,6 +682,20 @@ const erpressung: DelictDefinition = {
     }),
     vorsatz,
   ],
+  wrongfulness: {
+    label: 'Verwerflichkeit der Erpressung (§ 253 Abs. 2 StGB)',
+    checks: [
+      obj({
+        id: 'wr-253-verwerflichkeit',
+        label: 'Verwerflichkeit von Mittel und Zweck',
+        question:
+          'Ist die Anwendung der Gewalt oder die Androhung des Übels zu dem angestrebten Zweck als verwerflich anzusehen?',
+        explanation:
+          'Nach § 253 Abs. 2 StGB ist die Tat rechtswidrig, wenn Mittel und Zweck verwerflich sind. Ist das zu verneinen, fehlt es an der Rechtswidrigkeit der Erpressung.',
+        norm: '§ 253 Abs. 2 StGB',
+      }),
+    ],
+  },
   negligence: {
     available: false,
     note: 'Die Erpressung ist ein Vorsatzdelikt.',
@@ -811,7 +857,8 @@ const schwereKoerperverletzung: DelictDefinition = {
     obj({
       id: 'folge-226-sinnes',
       label: 'Verlust von Sehvermögen, Gehör, Sprechvermögen oder Fortpflanzungsfähigkeit',
-      question: 'Hat die verletzte Person das Sehvermögen, das Gehör, das Sprechvermögen oder die Fortpflanzungsfähigkeit verloren?',
+      question:
+        'Hat die verletzte Person das Sehvermögen auf einem Auge oder beiden Augen, das Gehör, das Sprechvermögen oder die Fortpflanzungsfähigkeit verloren?',
       explanation: '§ 226 Abs. 1 Nr. 1 StGB.',
       norm: '§ 226 Abs. 1 Nr. 1 StGB',
       group: 'folge-226',
@@ -832,7 +879,7 @@ const schwereKoerperverletzung: DelictDefinition = {
       norm: '§ 226 Abs. 1 Nr. 3 StGB',
       group: 'folge-226',
     }),
-    vorsatz,
+    vorsatzKv,
     subj({
       id: 'subj-fahrlaessigkeit-folge',
       label: 'Fahrlässigkeit bezüglich der schweren Folge',
@@ -840,6 +887,15 @@ const schwereKoerperverletzung: DelictDefinition = {
       explanation:
         'Nach § 18 StGB genügt für die schwere Folge Fahrlässigkeit; die Körperverletzung selbst muss vorsätzlich begangen sein.',
       norm: '§ 18 StGB',
+    }),
+    subj({
+      id: 'subj-absicht-folge',
+      label: 'Absichtliches oder wissentliches Verursachen der schweren Folge',
+      question: 'Hat der Täter die schwere Folge absichtlich oder wissentlich verursacht?',
+      explanation:
+        '§ 226 Abs. 2 StGB erhöht die Mindeststrafe auf drei Jahre, wenn der Täter die schwere Folge absichtlich oder wissentlich herbeiführt. Das Merkmal ist ein Zusatzmerkmal: Wird es verneint, bleibt es bei Absatz 1.',
+      norm: '§ 226 Abs. 2 StGB',
+      optional: true,
     }),
   ],
   negligence: {
@@ -887,8 +943,7 @@ const fahrlaessigeKoerperverletzung: DelictDefinition = {
     fahrlaessigkeit,
   ],
   negligence: {
-    available: true,
-    norm: '§ 229 StGB',
+    available: false,
     note: '§ 229 StGB ist selbst die fahrlässige Begehungsform; vorsätzliches Handeln wird über § 223 StGB geprüft.',
   },
   normTextSource: 'GESETZESFASSUNG',
@@ -919,7 +974,8 @@ const hausfriedensbruch: DelictDefinition = {
       id: 'obj-eindringen',
       label: 'Eindringen',
       question: 'Ist der Täter widerrechtlich in den Raum eingedrungen?',
-      explanation: 'Eindringen ist das Betreten gegen den Willen des Berechtigten.',
+      explanation:
+        'Eindringen ist das Betreten gegen den Willen des Berechtigten. Ein Einverständnis des Berechtigten schließt den Tatbestand aus und ist deshalb hier – nicht erst auf der Rechtfertigungsebene – zu prüfen.',
       norm: '§ 123 Abs. 1 StGB',
       group: 'verhalten-123',
     }),
@@ -930,13 +986,6 @@ const hausfriedensbruch: DelictDefinition = {
       explanation: 'Auch das Verweilen ohne Befugnis trotz Aufforderung erfüllt den Tatbestand.',
       norm: '§ 123 Abs. 1 StGB',
       group: 'verhalten-123',
-    }),
-    obj({
-      id: 'obj-widerrechtlich',
-      label: 'Widerrechtlichkeit',
-      question: 'Handelte der Täter ohne Befugnis oder Einverständnis des Berechtigten?',
-      explanation: 'Fehlt die Befugnis, ist das Verhalten widerrechtlich.',
-      norm: '§ 123 Abs. 1 StGB',
     }),
     vorsatz,
   ],
@@ -964,7 +1013,7 @@ const amtsanmassung: DelictDefinition = {
   kind: 'EIGENSTAENDIG',
   kindLabel: 'Eigenständiger Tatbestand',
   kindExplanation:
-    '§ 132 StGB erfasst das Auftreten als Amtsträger ohne entsprechende Befugnis – typisch für „falsche Polizisten“.',
+    '§ 132 StGB erfasst die unbefugte Ausübung eines öffentlichen Amtes oder die Vornahme einer nur kraft Amtes zulässigen Handlung – typisch für „falsche Polizisten“.',
   topic: 'Straftaten gegen die öffentliche Ordnung',
   examNote: 'Prüfungsrelevant: Sicherheitskräfte dürfen keine hoheitlichen Amtshandlungen vortäuschen.',
   checks: [
@@ -1018,9 +1067,13 @@ const titelmissbrauch: DelictDefinition = {
   kind: 'EIGENSTAENDIG',
   kindLabel: 'Eigenständiger Tatbestand',
   kindExplanation:
-    '§ 132a StGB erfasst das unbefugte Führen geschützter Bezeichnungen sowie das Tragen von Uniformen und Amtsabzeichen.',
+    '§ 132a StGB erfasst das unbefugte Führen geschützter Bezeichnungen und Würden sowie das Tragen von Uniformen, Amtskleidungen und Amtsabzeichen; nach Absatz 2 stehen verwechselbar ähnliche Bezeichnungen gleich.',
   topic: 'Straftaten gegen die öffentliche Ordnung',
-  examNote: 'Prüfungsrelevant: Kein Führen von Amtsbezeichnungen oder Uniformen ohne Befugnis.',
+  examNote:
+    'Prüfungsrelevant: Kein Führen von Amtsbezeichnungen oder Uniformen ohne Befugnis. Auch verwechselbar ähnliche Bezeichnungen sind erfasst.',
+  hints: [
+    '§ 132a Abs. 3 StGB (kirchliche Amtsbezeichnungen) und Abs. 4 StGB (Einziehung) sind nicht gesondert abgebildet.',
+  ],
   checks: [
     obj({
       id: 'obj-unbefugt',
@@ -1030,13 +1083,57 @@ const titelmissbrauch: DelictDefinition = {
       norm: '§ 132a Abs. 1 StGB',
     }),
     obj({
-      id: 'obj-bezeichnung',
-      label: 'Geschützte Bezeichnung, Uniform oder Abzeichen',
-      question: 'Hat der Täter eine Amts- oder Dienstbezeichnung, einen akademischen Grad, einen Titel, eine geschützte Berufsbezeichnung, eine Sachverständigenbezeichnung oder eine Uniform bzw. ein Amtsabzeichen geführt?',
-      explanation: '§ 132a Abs. 1 Nr. 1 bis 4 StGB zählt die geschützten Bezeichnungen und Gegenstände auf.',
-      norm: '§ 132a Abs. 1 StGB',
+      id: 'obj-bezeichnung-amt',
+      label: 'Amts- oder Dienstbezeichnung, akademischer Grad, Titel oder öffentliche Würde',
+      question:
+        'Hat der Täter eine inländische oder ausländische Amts- oder Dienstbezeichnung, einen akademischen Grad, einen Titel oder eine öffentliche Würde geführt?',
+      explanation: '§ 132a Abs. 1 Nr. 1 StGB.',
+      norm: '§ 132a Abs. 1 Nr. 1 StGB',
+      group: 'titel-form',
+    }),
+    obj({
+      id: 'obj-bezeichnung-beruf',
+      label: 'Geschützte Berufsbezeichnung',
+      question:
+        'Hat der Täter eine der gesetzlich geschützten Berufsbezeichnungen geführt (z. B. Arzt, Rechtsanwalt, Steuerberater)?',
+      explanation:
+        '§ 132a Abs. 1 Nr. 2 StGB nennt die geschützten Berufsbezeichnungen abschließend.',
+      norm: '§ 132a Abs. 1 Nr. 2 StGB',
+      group: 'titel-form',
+    }),
+    obj({
+      id: 'obj-bezeichnung-sachverstaendiger',
+      label: 'Bezeichnung als öffentlich bestellter Sachverständiger',
+      question: 'Hat der Täter die Bezeichnung „öffentlich bestellter Sachverständiger“ geführt?',
+      explanation: '§ 132a Abs. 1 Nr. 3 StGB.',
+      norm: '§ 132a Abs. 1 Nr. 3 StGB',
+      group: 'titel-form',
+    }),
+    obj({
+      id: 'obj-uniform',
+      label: 'Uniform, Amtskleidung oder Amtsabzeichen',
+      question: 'Hat der Täter eine inländische oder ausländische Uniform, Amtskleidung oder ein Amtsabzeichen getragen?',
+      explanation: '§ 132a Abs. 1 Nr. 4 StGB.',
+      norm: '§ 132a Abs. 1 Nr. 4 StGB',
+      group: 'titel-form',
+    }),
+    obj({
+      id: 'obj-verwechselbar',
+      label: 'Zum Verwechseln ähnliche Bezeichnung',
+      question:
+        'Handelte es sich um eine Bezeichnung, einen Titel, eine Würde, eine Uniform, eine Amtskleidung oder ein Amtsabzeichen, das den geschützten Bezeichnungen zum Verwechseln ähnlich ist?',
+      explanation: '§ 132a Abs. 2 StGB stellt verwechselbar ähnliche Bezeichnungen den geschützten gleich.',
+      norm: '§ 132a Abs. 2 StGB',
+      group: 'titel-form',
     }),
     vorsatz,
+  ],
+  groups: [
+    {
+      id: 'titel-form',
+      label: 'Geschützte Bezeichnung, Uniform oder Abzeichen',
+      note: 'Eine der Varianten des § 132a Abs. 1 StGB genügt; nach Absatz 2 stehen verwechselbar ähnliche Bezeichnungen gleich.',
+    },
   ],
   negligence: {
     available: false,
@@ -1150,7 +1247,11 @@ const falscheVerdaechtigung: DelictDefinition = {
   kindExplanation:
     '§ 164 StGB erfasst die Verdächtigung eines anderen wider besseres Wissen in der Absicht, ein behördliches Verfahren herbeizuführen.',
   topic: 'Falsche uneidliche Aussage, Meineid und falsche Verdächtigung',
-  examNote: 'Prüfungsrelevant: Anzeigen dürfen nicht bewusst falsch erstattet werden.',
+  examNote:
+    'Prüfungsrelevant: Anzeigen dürfen nicht bewusst falsch erstattet werden. § 164 Abs. 2 StGB erfasst auch sonstige Behauptungen tatsächlicher Art.',
+  hints: [
+    '§ 164 Abs. 2 StGB (sonstige Behauptung tatsächlicher Art) und Abs. 3 StGB (Verdächtigung zur Erlangung einer Strafmilderung) sind nicht gesondert abgebildet.',
+  ],
   checks: [
     obj({
       id: 'obj-verdaechtigung',
@@ -1166,11 +1267,12 @@ const falscheVerdaechtigung: DelictDefinition = {
       explanation: '§ 164 Abs. 1 StGB nennt Behörde, zuständigen Amtsträger und die Öffentlichkeit.',
       norm: '§ 164 Abs. 1 StGB',
     }),
-    obj({
-      id: 'obj-wider-besseres-wissen',
+    subj({
+      id: 'subj-wider-besseres-wissen',
       label: 'Wider besseres Wissen',
-      question: 'Wusste der Täter, dass die Behauptung unwahr ist?',
-      explanation: '„Wider besseres Wissen“ verlangt sichere Kenntnis der Unwahrheit.',
+      question: 'Wusste der Täter sicher, dass die Behauptung unwahr ist?',
+      explanation:
+        '„Wider besseres Wissen“ ist ein subjektives Merkmal: Der Täter muss die Unwahrheit kennen; bedingter Vorsatz genügt nicht.',
       norm: '§ 164 Abs. 1 StGB',
     }),
     subj({
@@ -1321,22 +1423,22 @@ const noetigung: DelictDefinition = {
       explanation: 'Der Nötigungserfolg muss tatsächlich eingetreten sein.',
       norm: '§ 240 Abs. 1 StGB',
     }),
-    obj({
-      id: 'obj-verwerflichkeit',
-      label: 'Verwerflichkeit',
-      question: 'Ist die Anwendung des Nötigungsmittels zu dem angestrebten Zweck als verwerflich anzusehen?',
-      explanation: 'Nach § 240 Abs. 2 StGB bestimmt die Verwerflichkeit die Rechtswidrigkeit der Tat.',
-      norm: '§ 240 Abs. 2 StGB',
-    }),
-    subj({
-      id: 'subj-finalitaet',
-      label: 'Absicht, den Nötigungserfolg herbeizuführen',
-      question: 'Setzte der Täter das Nötigungsmittel gezielt ein, um das Verhalten zu erzwingen?',
-      explanation: 'Zwischen Mittel und angestrebtem Erfolg muss ein finaler Zusammenhang bestehen.',
-      norm: '§ 240 Abs. 1 StGB',
-    }),
     vorsatz,
   ],
+  wrongfulness: {
+    label: 'Verwerflichkeit der Nötigung (§ 240 Abs. 2 StGB)',
+    checks: [
+      obj({
+        id: 'wr-240-verwerflichkeit',
+        label: 'Verwerflichkeit von Mittel und Zweck',
+        question:
+          'Ist die Anwendung der Gewalt oder die Androhung des Übels zu dem angestrebten Zweck als verwerflich anzusehen?',
+        explanation:
+          'Nach § 240 Abs. 2 StGB ist die Tat rechtswidrig, wenn das Mittel zu dem angestrebten Zweck verwerflich ist. Ist das zu verneinen, fehlt es an der Rechtswidrigkeit der Nötigung.',
+        norm: '§ 240 Abs. 2 StGB',
+      }),
+    ],
+  },
   negligence: {
     available: false,
     note: '§ 240 StGB ist ein Vorsatzdelikt.',
@@ -1355,7 +1457,11 @@ const beguenstigung: DelictDefinition = {
   kindExplanation:
     '§ 257 StGB erfasst die Hilfeleistung zugunsten eines Täters einer rechtswidrigen Tat, um ihm die Vorteile der Tat zu sichern.',
   topic: 'Begünstigung und Hehlerei',
-  examNote: 'Prüfungsrelevant: Abgrenzung zur Strafvereitelung (§ 258 StGB) und zur Hehlerei.',
+  examNote:
+    'Prüfungsrelevant: Abgrenzung zur Strafvereitelung (§ 258 StGB) und zur Hehlerei. Wer an der Vortat beteiligt ist, bleibt nach § 257 Abs. 3 StGB straflos.',
+  hints: [
+    '§ 257 Abs. 2 StGB (Strafrahmenbegrenzung) und Abs. 4 StGB (Antragserfordernis) sind nicht gesondert abgebildet.',
+  ],
   checks: [
     obj({
       id: 'obj-vortat',
@@ -1370,6 +1476,14 @@ const beguenstigung: DelictDefinition = {
       question: 'Hat der Täter dem anderen Hilfe geleistet?',
       explanation: 'Jede unterstützende Handlung genügt.',
       norm: '§ 257 Abs. 1 StGB',
+    }),
+    obj({
+      id: 'obj-nicht-beteiligter',
+      label: 'Keine Beteiligung an der Vortat',
+      question: 'War der Täter nicht selbst als Täter oder Teilnehmer an der Vortat beteiligt?',
+      explanation:
+        'Nach § 257 Abs. 3 StGB wird wegen Begünstigung nicht bestraft, wer wegen Beteiligung an der Vortat strafbar ist (straflose Selbstbegünstigung).',
+      norm: '§ 257 Abs. 3 StGB',
     }),
     subj({
       id: 'subj-absicht-vorteilssicherung',
@@ -1554,22 +1668,34 @@ const untreue: DelictDefinition = {
   kind: 'EIGENSTAENDIG',
   kindLabel: 'Eigenständiger Tatbestand',
   kindExplanation:
-    '§ 266 StGB erfasst den Missbrauch einer Vermögensverfügungsbefugnis oder die Verletzung einer Vermögensbetreuungspflicht mit Vermögensnachteil.',
+    '§ 266 StGB hat zwei getrennte Begehungsformen: den Missbrauch einer eingeräumten Verfügungsbefugnis und die Verletzung einer Vermögensbetreuungspflicht. Beide setzen einen Vermögensnachteil voraus.',
   topic: 'Erschleichen von Leistungen und Untreue',
   examNote: 'Prüfungsrelevant: Vermögensbetreuungspflicht, etwa bei der Verwaltung fremder Gelder.',
   checks: [
     obj({
-      id: 'obj-befugnis-oder-pflicht',
-      label: 'Verfügungsbefugnis oder Vermögensbetreuungspflicht',
-      question: 'Hatte der Täter eine Befugnis, über fremdes Vermögen zu verfügen, oder eine Vermögensbetreuungspflicht?',
-      explanation: 'Die Befugnis oder Pflicht muss durch Gesetz, behördlichen Auftrag oder Rechtsgeschäft eingeräumt sein.',
+      id: 'obj-befugnis',
+      label: 'Befugnis, über fremdes Vermögen zu verfügen',
+      question: 'Hatte der Täter die Befugnis, über fremdes Vermögen zu verfügen?',
+      explanation:
+        'Die Befugnis muss durch Gesetz, behördlichen Auftrag oder Rechtsgeschäft eingeräumt sein. Sie ist Voraussetzung der Missbrauchsvariante.',
       norm: '§ 266 Abs. 1 StGB',
+      group: 'untreue-form',
     }),
     obj({
       id: 'obj-missbrauch',
       label: 'Missbrauch der Befugnis',
       question: 'Hat der Täter die Befugnis missbraucht?',
       explanation: 'Missbrauch liegt vor, wenn der Täter die ihm eingeräumte Verfügungsmacht im Innenverhältnis überschreitet.',
+      norm: '§ 266 Abs. 1 StGB',
+      group: 'untreue-form',
+      requires: ['obj-befugnis'],
+    }),
+    obj({
+      id: 'obj-pflicht',
+      label: 'Vermögensbetreuungspflicht',
+      question: 'Oblag dem Täter eine Vermögensbetreuungspflicht?',
+      explanation:
+        'Die Pflicht, fremde Vermögensinteressen wahrzunehmen, ist Voraussetzung der Treuebruchsvariante.',
       norm: '§ 266 Abs. 1 StGB',
       group: 'untreue-form',
     }),
@@ -1580,6 +1706,7 @@ const untreue: DelictDefinition = {
       explanation: 'Die Pflichtverletzung ist die zweite Variante des § 266 Abs. 1 StGB.',
       norm: '§ 266 Abs. 1 StGB',
       group: 'untreue-form',
+      requires: ['obj-pflicht'],
     }),
     obj({
       id: 'obj-nachteil',
@@ -1593,8 +1720,12 @@ const untreue: DelictDefinition = {
   groups: [
     {
       id: 'untreue-form',
-      label: 'Missbrauch oder Pflichtverletzung',
-      note: 'Beide Begehungsformen stehen nebeneinander; eine genügt.',
+      label: 'Missbrauch der Befugnis oder Verletzung der Vermögensbetreuungspflicht',
+      note: 'Die beiden Begehungsformen sind getrennt zu prüfen: Missbrauch setzt eine Verfügungsbefugnis voraus, die Pflichtverletzung eine Vermögensbetreuungspflicht. Eine der beiden Alternativen muss vollständig vorliegen.',
+      paths: [
+        { ids: ['obj-befugnis', 'obj-missbrauch'] },
+        { ids: ['obj-pflicht', 'obj-pflichtverletzung'] },
+      ],
     },
   ],
   negligence: {
@@ -1647,6 +1778,7 @@ const urkundenfaelschung: DelictDefinition = {
       explanation: 'Der Gebrauch ist die dritte Begehungsform des § 267 Abs. 1 StGB.',
       norm: '§ 267 Abs. 1 StGB',
       group: 'urkunden-form',
+      requires: ['obj-urkunde'],
     }),
     subj({
       id: 'subj-taeuschungsabsicht',
@@ -1712,6 +1844,7 @@ const ausweispapierMissbrauch: DelictDefinition = {
       explanation: 'Gebrauch ist jedes Verwenden gegenüber Dritten zur Täuschung im Rechtsverkehr.',
       norm: '§ 281 Abs. 1 StGB',
       group: 'ausweis-form',
+      requires: ['obj-ausweispapier'],
     }),
     obj({
       id: 'obj-ueberlassen',
@@ -1720,6 +1853,7 @@ const ausweispapierMissbrauch: DelictDefinition = {
       explanation: 'Die zweite Tathandlung des § 281 Abs. 1 StGB erfasst auch das Überlassen zur Täuschung.',
       norm: '§ 281 Abs. 1 StGB',
       group: 'ausweis-form',
+      requires: ['obj-ausweispapier'],
     }),
     subj({
       id: 'subj-taeuschungsabsicht',
@@ -1758,7 +1892,8 @@ const sachbeschaedigung: DelictDefinition = {
       id: 'obj-fremde-sache',
       label: 'Fremde Sache',
       question: 'Handelt es sich um eine fremde Sache?',
-      explanation: 'Die Sache muss im Eigentum eines anderen stehen.',
+      explanation:
+        'Die Sache muss im Eigentum eines anderen stehen. Eine Einwilligung des Berechtigten wird auf der Ebene der Rechtswidrigkeit geprüft.',
       norm: '§ 303 Abs. 1 StGB',
     }),
     obj({
@@ -1784,13 +1919,6 @@ const sachbeschaedigung: DelictDefinition = {
       explanation: '§ 303 Abs. 2 StGB erfasst die Veränderung des Erscheinungsbilds.',
       norm: '§ 303 Abs. 2 StGB',
       group: 'sach-form',
-    }),
-    obj({
-      id: 'obj-rechtswidrig',
-      label: 'Rechtswidrigkeit',
-      question: 'Handelte der Täter ohne Einwilligung des Berechtigten?',
-      explanation: 'Fehlt die Einwilligung, ist die Einwirkung rechtswidrig.',
-      norm: '§ 303 Abs. 1 StGB',
     }),
     vorsatz,
   ],
@@ -1903,7 +2031,7 @@ const unterlasseneHilfeleistung: DelictDefinition = {
   id: 'unterlassene-hilfeleistung',
   label: 'Unterlassene Hilfeleistung',
   paragraph: '§ 323c StGB',
-  officialTitle: 'Unterlassene Hilfeleistung',
+  officialTitle: 'Unterlassene Hilfeleistung; Behinderung von hilfeleistenden Personen',
   family: 'SONSTIGE',
   kind: 'EIGENSTAENDIG',
   kindLabel: 'Eigenständiger Tatbestand',
@@ -2012,10 +2140,11 @@ const notwehr: JustificationGround = {
     }),
     obj({
       id: 'nw-verteidigung',
-      label: 'Verteidigungshandlung',
-      question: 'Diente die Handlung der Verteidigung gegen den Angriff?',
+      label: 'Verteidigungshandlung (auch Nothilfe)',
+      question:
+        'Diente die Handlung der Verteidigung gegen den Angriff – für sich selbst oder für einen anderen (Nothilfe)?',
       explanation:
-        'Die Handlung muss sich gegen den Angreifer richten und subjektiv zur Abwehr bestimmt sein.',
+        'Die Handlung muss sich gegen den Angreifer richten und subjektiv zur Abwehr bestimmt sein. § 32 Abs. 2 StGB erlaubt die Verteidigung auch zugunsten eines anderen (Nothilfe).',
       norm: '§ 32 Abs. 2 StGB',
     }),
     obj({
@@ -2129,10 +2258,33 @@ const einwilligung: JustificationGround = {
       explanation: 'Die Einwilligung deckt nur das, was von ihr umfasst ist; Erweiterungen sind nicht gedeckt.',
       norm: '§ 228 StGB',
     }),
+    obj({
+      id: 'ew-gute-sitten',
+      label: 'Vereinbarkeit mit den guten Sitten (nur Körperverletzung)',
+      question: 'Ist die Tat trotz Einwilligung mit den guten Sitten vereinbar?',
+      explanation:
+        'Nach § 228 Satz 1 StGB handelt bei einer Körperverletzung mit Einwilligung nur derjenige rechtswidrig, der gegen die guten Sitten verstößt. Ist die Tat sittenwidrig, ist die Einwilligung zu verneinen. Bei den übrigen Delikten ist diese Prüfung nicht erforderlich.',
+      norm: '§ 228 Satz 1 StGB',
+      onlyForDelicts: [
+        'koerperverletzung',
+        'gefaehrliche-koerperverletzung',
+        'schwere-koerperverletzung',
+        'fahrlaessige-koerperverletzung',
+      ],
+    }),
+  ],
+  appliesToDelicts: [
+    'koerperverletzung',
+    'gefaehrliche-koerperverletzung',
+    'schwere-koerperverletzung',
+    'fahrlaessige-koerperverletzung',
+    'freiheitsberaubung',
+    'sachbeschaedigung',
+    'beleidigung',
   ],
   notes: [
-    'Bei Körperverletzungen ist zusätzlich § 228 StGB zu beachten: Die Einwilligung rechtfertigt nicht, wenn die Tat gegen die guten Sitten verstößt.',
-    'Die Einwilligung ist von der mutmaßlichen Einwilligung und vom Einverständnis im Tatbestand zu unterscheiden; sie wirkt erst auf der Ebene der Rechtswidrigkeit.',
+    'Bei Körperverletzungen ist § 228 StGB zu beachten: Die Einwilligung rechtfertigt nicht, wenn die Tat gegen die guten Sitten verstößt.',
+    'Die Einwilligung wirkt erst auf der Ebene der Rechtswidrigkeit. Ein Einverständnis, das bereits den Tatbestand ausschließt (etwa bei § 123, § 242 oder § 303 StGB), wird dort geprüft und hier nicht zusätzlich abgefragt.',
   ],
   normTextSource: 'GESETZESFASSUNG',
 };

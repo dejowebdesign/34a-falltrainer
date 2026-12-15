@@ -159,23 +159,43 @@ Rules:
   nie als erfüllt, die Prüfung bleibt offen. Merkmale einer `CheckGroup` sind
   Alternativen (mindestens eines muss bejaht sein).
 - § 243 StGB bleibt `REGELBEISPIEL`, § 224/§ 226/§ 244/§ 250 sind
-  `QUALIFIKATION`, § 248a ist `PRIVILEGIERUNG`. Nicht umetikettieren.
+  `QUALIFIKATION`, § 248a ist `STRAFVERFOLGUNG` (Antragsdelikt, kein
+  Strafrahmenwechsel – **keine** Privilegierung). Nicht umetikettieren.
+- Zusatzmerkmale prüfen immer erst den Grundtatbestand (`baseDelictId`). Ist er
+  erfüllt und das Zusatzmerkmal nicht, lautet das Ergebnis `GRUNDTATBESTAND`
+  („Grundtatbestand erfüllt"), nie „kein Tatbestand".
+- ODER-Gruppen können `paths` tragen (Alternative mit mehreren Merkmalen, z. B.
+  § 250 Abs. 2 Nr. 2 = Bandenraub + Waffe) und `excludedBy` (Ausschlussmerkmal,
+  z. B. § 243 Abs. 2 StGB). Ausgeschlossene Merkmale sind keine Fehler
+  (`modifierCheckIds`). `setId` gruppiert Stufen (§ 250 Abs. 1/Abs. 2).
+- Deliktsspezifische Rechtswidrigkeitsmerkmale stehen in `wrongfulness`
+  (§ 240 Abs. 2, § 253 Abs. 2 StGB), nicht im Tatbestand. Sie blockieren Stufe
+  3, solange sie offen sind; bei Verneinung lautet das Ergebnis
+  `NICHT_RECHTSWIDRIG`.
+- `optional: true` kennzeichnet Zusatzmerkmale, die die Prüfung nicht scheitern
+  lassen (§ 226 Abs. 2 StGB). `onlyForDelicts` begrenzt Merkmale auf Delikte
+  (§ 228 Satz 1 StGB nur bei Körperverletzungen).
 - § 20 StGB nur mit biologischem Befund **und** aufgehobener Einsichts- oder
   Steuerungsfähigkeit; § 21 StGB lässt die Schuld bestehen (Strafmilderung).
   § 33/§ 35 StGB sind Entschuldigungsgründe, nicht Rechtfertigungsgründe;
   Putativnotwehr ist kein § 33-Fall.
 - § 193 StGB ist nur bei § 185 StGB wählbar (`appliesToDelicts`).
-- Änderungen in Stufe I setzen die Stufen II/III zurück
-  (`resetDependentStages`); das Ergebnis ist ausschließlich abgeleitet. Der
-  Durchlauf wird in `sessionStorage` gesichert.
+- Änderungen in Stufe I setzen die Stufen II/III **nur** zurück, wenn sich das
+  Ergebnis des Tatbestands ändert (`resetDependentStages`); das Ergebnis ist
+  ausschließlich abgeleitet. Der Durchlauf wird in `sessionStorage` gesichert.
+- Einverständnis, das den Tatbestand ausschließt (§ 123, § 242, § 303), wird
+  nicht zusätzlich als Rechtfertigungsgrund angeboten (`appliesToDelicts`).
 - Design-Tokens `--delikt-*` stehen in `src/styles.css`. Textfarben auf Karten
   nutzen `--delikt-heading`, nicht `--delikt-navy` (sonst unlesbar im Dark Mode).
 - Der Deliktkatalog bleibt auf den DIHK-Rahmenstoffplan begrenzt. Neue Delikte
   nur mit Merkmalen, Gruppen, `requires` und `negligence` ergänzen; fehlender
   Normwortlaut wird über `normTextSource: 'FEHLT'` gekennzeichnet, nie erfunden.
 - Tests: `core/rules/delict-structure-engine.spec.ts`,
+  `core/rules/delict-structure-corrections.spec.ts` (Fachprüfungs-Korrekturen),
   `core/services/delict-structure.service.spec.ts`,
   `features/deliktsaufbau/deliktsaufbau.component.spec.ts`.
+- Fachprüfung und Korrekturen sind in `docs/fachpruefung-deliktsaufbau.md` und
+  `docs/fachpruefung-deliktsaufbau-korrekturen.md` dokumentiert.
 
 ## Testing notes
 

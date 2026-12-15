@@ -22,6 +22,7 @@ export type DelictKind =
   | 'REGELBEISPIEL'
   | 'QUALIFIKATION'
   | 'PRIVILEGIERUNG'
+  | 'STRAFVERFOLGUNG'
   | 'EIGENSTAENDIG';
 
 export type CheckLevel = 'OBJEKTIV' | 'SUBJEKTIV';
@@ -48,15 +49,44 @@ export interface DelictCheck {
   group?: string;
   /** Merkmale, die logisch vorausgesetzt werden (Widerspruchserkennung). */
   requires?: string[];
+  /** Nur bei diesen Delikten prüfen (z. B. § 228 StGB nur bei Körperverletzungen). */
+  onlyForDelicts?: string[];
+  /**
+   * Zusatzmerkmal, das die Prüfung nicht scheitern lässt (z. B. § 226 Abs. 2
+   * StGB: absichtliches oder wissentliches Verursachen der schweren Folge).
+   */
+  optional?: boolean;
   /** Hinweis, der nur bei diesem Merkmal angezeigt wird. */
   hint?: string;
 }
 
-/** Alternative Merkmale, von denen mindestens eines vorliegen muss. */
+/**
+ * UND-Verknüpfung innerhalb einer Alternative.
+ *
+ * `excludedBy` benennt Merkmale, deren Verneinung diese Alternative ausschließt
+ * (z. B. § 243 Abs. 2 StGB für die Regelbeispiele Nr. 1 bis 6).
+ */
+export interface CheckPath {
+  ids: string[];
+  excludedBy?: string[];
+}
+
+/**
+ * Gruppe von Alternativen.
+ *
+ * Ohne `paths` sind die Mitglieder gleichwertige Alternativen (ODER). Mit
+ * `paths` besteht jede Alternative aus mehreren Merkmalen (UND). Gruppen mit
+ * derselben `setId` bilden eine Auswahl: mindestens eine Gruppe des Sets muss
+ * erfüllt sein (z. B. § 250 Abs. 1 oder Abs. 2 StGB).
+ */
 export interface CheckGroup {
   id: string;
   label: string;
   note: string;
+  /** Gesetzliche Fundstelle der Alternative, z. B. „§ 250 Abs. 2 StGB“. */
+  norm?: string;
+  paths?: CheckPath[];
+  setId?: string;
 }
 
 export interface NegligenceInfo {
@@ -86,6 +116,12 @@ export interface DelictDefinition {
   baseDelictId?: string;
   checks: DelictCheck[];
   groups?: CheckGroup[];
+  /**
+   * Deliktsspezifische Rechtswidrigkeitsmerkmale (z. B. Verwerflichkeit nach
+   * § 240 Abs. 2, § 253 Abs. 2 StGB). Sie werden auf Stufe II vor den
+   * Rechtfertigungsgründen geprüft.
+   */
+  wrongfulness?: { label: string; checks: DelictCheck[]; groups?: CheckGroup[] };
   negligence: NegligenceInfo;
   hints?: string[];
   normTextSource: NormTextSource;
@@ -158,6 +194,8 @@ export interface LevelEvaluation {
   failedCheckIds: string[];
   openCheckIds: string[];
   satisfiedCheckIds: string[];
+  /** Ausschlussmerkmale (z. B. § 243 Abs. 2 StGB), die keine Pflichtmerkmale sind. */
+  modifierCheckIds: string[];
 }
 
 export interface DelictEvaluation {
@@ -210,6 +248,10 @@ export interface GuiltEvaluation {
 export type AssessmentOutcome =
   | 'STRAFBAR'
   | 'KEIN_TATBESTAND'
+  /** Grundtatbestand erfüllt, Qualifikation/Regelbeispiel/Sonderregel greift nicht. */
+  | 'GRUNDTATBESTAND'
+  /** Tatbestand erfüllt, aber deliktsspezifische Rechtswidrigkeit verneint. */
+  | 'NICHT_RECHTSWIDRIG'
   | 'GERECHTFERTIGT'
   | 'SCHULDUNFAEHIG'
   | 'ENTSCHULDIGT'
@@ -223,9 +265,16 @@ export interface DelictCandidate {
 export interface DelictAssessment {
   delict: DelictDefinition;
   evaluation: DelictEvaluation;
+  /** Auswertung des Grunddelikts, wenn der Eintrag darauf aufbaut. */
+  base?: DelictEvaluation;
   candidates: DelictCandidate[];
+  /** Deliktsspezifische Rechtswidrigkeitsmerkmale (§ 240 Abs. 2, § 253 Abs. 2 StGB). */
+  wrongfulness?: LevelEvaluation;
+  /** Erfüllte Qualifikationsstufe (z. B. § 250 Abs. 2 StGB). */
+  extension?: CheckGroup;
   justification?: JustificationEvaluation;
-  guilt: GuiltEvaluation;
+  /** Wird nur berechnet, wenn die Schuldprüfung tatsächlich erreicht ist. */
+  guilt?: GuiltEvaluation;
   /** Schuld ist nur zu prüfen, wenn der Tatbestand erfüllt und nicht gerechtfertigt ist. */
   guiltReached: boolean;
   outcome: AssessmentOutcome;

@@ -133,7 +133,8 @@ interface ResultRow {
                     <span class="result__eyebrow">Gesamtauswertung</span>
                     <h2 id="result-title">{{ assessment.headline }}</h2>
                     <p>
-                      Ermitteltes Delikt: <strong>{{ assessment.delict.label }}</strong>
+                      {{ assessment.base ? 'Geprüfter Eintrag' : 'Ermitteltes Delikt' }}:
+                      <strong>{{ assessment.delict.label }}</strong>
                       ({{ assessment.delict.paragraph }})
                     </p>
                   </header>
@@ -556,23 +557,52 @@ export class DeliktsaufbauComponent {
   readonly resultRows = computed<ResultRow[]>(() => {
     const assessment = this.service.assessment();
     if (!assessment) return [];
-    const rows: ResultRow[] = [
-      {
-        label: 'Objektiver Tatbestand',
-        value: this.statusText(assessment.evaluation.objektiv.status),
-        tone: this.toneForStatus(assessment.evaluation.objektiv.status),
-      },
-      {
-        label: 'Subjektiver Tatbestand',
-        value: this.statusText(assessment.evaluation.subjektiv.status),
-        tone: this.toneForStatus(assessment.evaluation.subjektiv.status),
-      },
-      {
-        label: 'Tatbestand',
+    const rows: ResultRow[] = [];
+    if (assessment.base) {
+      rows.push({
+        label: `Grundtatbestand: ${assessment.base.delict.label} (${assessment.base.delict.paragraph})`,
+        value: this.statusText(assessment.base.status),
+        tone: this.toneForStatus(assessment.base.status),
+      });
+      rows.push({
+        label: `Zusatzmerkmal: ${assessment.delict.paragraph}`,
         value: this.statusText(assessment.evaluation.status),
         tone: this.toneForStatus(assessment.evaluation.status),
-      },
-    ];
+      });
+      if (assessment.extension) {
+        rows.push({
+          label: 'Qualifikationsstufe',
+          value: assessment.extension.norm ?? assessment.extension.label,
+          tone: 'neutral',
+        });
+      }
+    } else {
+      rows.push(
+        {
+          label: 'Objektiver Tatbestand',
+          value: this.statusText(assessment.evaluation.objektiv.status),
+          tone: this.toneForStatus(assessment.evaluation.objektiv.status),
+        },
+        {
+          label: 'Subjektiver Tatbestand',
+          value: this.statusText(assessment.evaluation.subjektiv.status),
+          tone: this.toneForStatus(assessment.evaluation.subjektiv.status),
+        },
+        {
+          label: 'Tatbestand',
+          value: this.statusText(assessment.evaluation.status),
+          tone: this.toneForStatus(assessment.evaluation.status),
+        },
+      );
+    }
+
+    if (assessment.wrongfulness) {
+      rows.push({
+        label: assessment.delict.wrongfulness!.label,
+        value: this.statusText(assessment.wrongfulness.status),
+        tone: this.toneForStatus(assessment.wrongfulness.status),
+      });
+    }
 
     if (assessment.justification) {
       rows.push({
@@ -595,9 +625,11 @@ export class DeliktsaufbauComponent {
     }
 
     rows.push(
-      assessment.justification?.satisfied
-        ? { label: 'Rechtswidrigkeit', value: 'Entfällt – gerechtfertigt', tone: 'ok' }
-        : { label: 'Rechtswidrigkeit', value: 'Gegeben', tone: 'no' },
+      assessment.wrongfulness?.status === 'NICHT_ERFUELLT'
+        ? { label: 'Rechtswidrigkeit', value: 'Entfällt – nicht rechtswidrig', tone: 'ok' }
+        : assessment.justification?.satisfied
+          ? { label: 'Rechtswidrigkeit', value: 'Entfällt – gerechtfertigt', tone: 'ok' }
+          : { label: 'Rechtswidrigkeit', value: 'Gegeben', tone: 'no' },
     );
 
     if (!assessment.guiltReached) {
@@ -615,10 +647,13 @@ export class DeliktsaufbauComponent {
       case 'STRAFBAR':
         return 'no';
       case 'KEIN_TATBESTAND':
+      case 'NICHT_RECHTSWIDRIG':
       case 'GERECHTFERTIGT':
       case 'SCHULDUNFAEHIG':
       case 'ENTSCHULDIGT':
         return 'ok';
+      case 'GRUNDTATBESTAND':
+        return 'no';
       default:
         return 'open';
     }

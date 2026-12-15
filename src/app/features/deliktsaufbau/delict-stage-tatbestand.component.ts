@@ -70,6 +70,7 @@ interface CheckBlock {
                       [status]="statusOf(check.id)"
                       [index]="objectiveIndex(check.id)"
                       [active]="activeCheckId() === check.id"
+                      [dimmed]="isDimmedAlternative(check)"
                       (answerChange)="answer(check.id, $event)"
                     />
                   }
@@ -154,6 +155,17 @@ interface CheckBlock {
             <mat-icon aria-hidden="true">restart_alt</mat-icon>
             Neu starten
           </button>
+          @if (service.canOpenResult()) {
+            <button
+              mat-flat-button
+              color="primary"
+              type="button"
+              (click)="service.goToStage('ERGEBNIS')"
+            >
+              Ergebnis ansehen
+              <mat-icon aria-hidden="true">flag</mat-icon>
+            </button>
+          }
           <button
             mat-flat-button
             color="primary"
@@ -457,6 +469,17 @@ export class DelictStageTatbestandComponent {
 
   statusOf(checkId: string): CheckStatus {
     return this.checkMap().get(checkId)?.status ?? 'OFFEN';
+  }
+
+  /**
+   * Verneinte Alternative einer erfüllten ODER-Gruppe: Die Gruppe trägt das
+   * Ergebnis, das einzelne Nein wird nicht als Fehler dargestellt.
+   */
+  isDimmedAlternative(check: DelictCheck): boolean {
+    if (!check.group) return false;
+    return (
+      this.statusOf(check.id) === 'NICHT_ERFUELLT' && this.groupStatus(check.group) === 'ERFUELLT'
+    );
   }
 
   answerOf(checkId: string): CheckAnswer | null {

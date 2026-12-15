@@ -43,6 +43,7 @@ function assess(
   delictId: string,
   tatbestand: Record<string, CheckAnswer>,
   options: {
+    wrongfulness?: Record<string, CheckAnswer>;
     justificationId?: string | null;
     justification?: Record<string, CheckAnswer>;
     guilt?: Record<string, CheckAnswer>;
@@ -53,6 +54,7 @@ function assess(
   return assessDelict(
     delict(delictId),
     tatbestand,
+    options.wrongfulness ?? {},
     options.justificationId ?? null,
     options.justification ?? {},
     options.guilt ?? schuldfaehig,
@@ -116,12 +118,17 @@ describe('Deliktsaufbau – Prüfungslogik', () => {
       'rb-243-gewerbsmaessig': 'NEIN' as CheckAnswer,
       'rb-243-religioes': 'NEIN' as CheckAnswer,
       'rb-243-bedeutung': 'NEIN' as CheckAnswer,
+      'rb-243-hilflosigkeit': 'NEIN' as CheckAnswer,
+      'rb-243-waffe': 'NEIN' as CheckAnswer,
       'rb-243-nicht-geringwertig': 'JA' as CheckAnswer,
     };
     const result = assess('diebstahl-243', answers);
 
     expect(result.evaluation.status).toBe('NICHT_ERFUELLT');
-    expect(result.candidates.map((candidate) => candidate.delict.id)).toContain('diebstahl');
+    expect(result.base?.delict.id).toBe('diebstahl');
+    expect(result.base?.status).toBe('ERFUELLT');
+    expect(result.outcome).toBe('GRUNDTATBESTAND');
+    expect(result.reasons.join(' ')).toContain('besonders schwerer Fall');
   });
 
   it('prüft die Qualifikation nach § 244 StGB nur mit Qualifikationsmerkmal', () => {
@@ -135,7 +142,9 @@ describe('Deliktsaufbau – Prüfungslogik', () => {
       'qual-244-wohnung': 'NEIN',
     });
     expect(ohneQualifikation.evaluation.status).toBe('NICHT_ERFUELLT');
-    expect(ohneQualifikation.candidates.map((candidate) => candidate.delict.id)).toContain('diebstahl');
+    expect(ohneQualifikation.base?.delict.id).toBe('diebstahl');
+    expect(ohneQualifikation.base?.status).toBe('ERFUELLT');
+    expect(ohneQualifikation.outcome).toBe('GRUNDTATBESTAND');
 
     const mitWaffe = assess('diebstahl-244', { ...basis, 'qual-244-waffe': 'JA' });
     expect(mitWaffe.evaluation.status).toBe('ERFUELLT');
@@ -171,7 +180,9 @@ describe('Deliktsaufbau – Prüfungslogik', () => {
     });
 
     expect(ohneQualifikation.evaluation.status).toBe('NICHT_ERFUELLT');
-    expect(ohneQualifikation.candidates.map((candidate) => candidate.delict.id)).toContain('raub');
+    expect(ohneQualifikation.base?.delict.id).toBe('raub');
+    expect(ohneQualifikation.base?.status).toBe('ERFUELLT');
+    expect(ohneQualifikation.outcome).toBe('GRUNDTATBESTAND');
 
     const mitWaffe = assess('raub-250', { ...basis, 'qual-250-waffe-verwendet': 'JA' });
     expect(mitWaffe.evaluation.status).toBe('ERFUELLT');
@@ -237,7 +248,7 @@ describe('Deliktsaufbau – Prüfungslogik', () => {
       guilt: { ...schuldfaehig, 'guilt-19': 'JA' },
     });
 
-    expect(result.guilt.incapable).toBe(true);
+    expect(result.guilt!.incapable).toBe(true);
     expect(result.outcome).toBe('SCHULDUNFAEHIG');
     expect(result.reasons.join(' ')).toContain('§ 19 StGB');
   });
@@ -246,13 +257,13 @@ describe('Deliktsaufbau – Prüfungslogik', () => {
     const nurStoerung = assess('koerperverletzung', allYes(delict('koerperverletzung')), {
       guilt: { ...schuldfaehig, 'guilt-20-biologisch': 'JA', 'guilt-20-psychologisch': 'NEIN' },
     });
-    expect(nurStoerung.guilt.incapable).toBe(false);
+    expect(nurStoerung.guilt!.incapable).toBe(false);
     expect(nurStoerung.outcome).toBe('STRAFBAR');
 
     const beideVoraussetzungen = assess('koerperverletzung', allYes(delict('koerperverletzung')), {
       guilt: { ...schuldfaehig, 'guilt-20-biologisch': 'JA', 'guilt-20-psychologisch': 'JA' },
     });
-    expect(beideVoraussetzungen.guilt.incapable).toBe(true);
+    expect(beideVoraussetzungen.guilt!.incapable).toBe(true);
     expect(beideVoraussetzungen.outcome).toBe('SCHULDUNFAEHIG');
     expect(beideVoraussetzungen.reasons.join(' ')).toContain('§ 20 StGB');
   });
@@ -262,8 +273,8 @@ describe('Deliktsaufbau – Prüfungslogik', () => {
       guilt: { ...schuldfaehig, 'guilt-21': 'JA' },
     });
 
-    expect(result.guilt.diminished).toBe(true);
-    expect(result.guilt.incapable).toBe(false);
+    expect(result.guilt!.diminished).toBe(true);
+    expect(result.guilt!.incapable).toBe(false);
     expect(result.outcome).toBe('STRAFBAR');
     expect(result.notes.join(' ')).toContain('§ 21 StGB');
   });
@@ -275,7 +286,7 @@ describe('Deliktsaufbau – Prüfungslogik', () => {
       excuse: allYes(exzess),
     });
 
-    expect(result.guilt.excuse?.satisfied).toBe(true);
+    expect(result.guilt!.excuse?.satisfied).toBe(true);
     expect(result.outcome).toBe('ENTSCHULDIGT');
     expect(result.reasons.join(' ')).toContain('§ 33 StGB');
   });

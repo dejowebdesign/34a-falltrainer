@@ -26,7 +26,45 @@ import { DecisionNodeComponent } from './decision-node.component';
         <span>Tatbestand ist erfüllt.</span>
       </div>
 
-      <h3 class="question">Liegt ein Rechtfertigungsgrund vor?</h3>
+      @if (service.wrongfulness(); as wrongfulness) {
+        <section class="requirements" aria-labelledby="wrongfulness-title">
+          <h3 id="wrongfulness-title" class="question">Rechtswidrigkeit des Delikts</h3>
+          <p class="hint">
+            {{ service.delict()!.wrongfulness!.label }} gehört zur Rechtswidrigkeit und ist vor
+            einem Rechtfertigungsgrund zu prüfen.
+          </p>
+          @for (entry of wrongfulness.checks; track entry.check.id) {
+            <app-decision-node
+              [check]="entry.check"
+              [answer]="entry.answer"
+              [status]="entry.status"
+              [index]="''"
+              [active]="false"
+              (answerChange)="service.answerWrongfulness(entry.check.id, $event)"
+            />
+          }
+          <div [class]="decisionClass(wrongfulness.status)">
+            <span>{{ service.delict()!.wrongfulness!.label }} erfüllt?</span>
+            <strong>{{ statusLabel(wrongfulness.status) }}</strong>
+          </div>
+        </section>
+
+        @if (service.wrongfulnessDenied()) {
+          <div class="verdict verdict--ok">
+            <mat-icon aria-hidden="true">verified_user</mat-icon>
+            <div>
+              <strong>Der Tatbestand ist erfüllt, die Tat ist jedoch nicht rechtswidrig.</strong>
+              <p>
+                {{ service.delict()!.wrongfulness!.label }} liegt nicht vor; die Strafbarkeit
+                entfällt.
+              </p>
+            </div>
+          </div>
+        }
+      }
+
+      @if (!service.wrongfulnessDenied()) {
+        <h3 class="question">Liegt ein Rechtfertigungsgrund vor?</h3>
       <p class="hint">
         Ein ausgewählter Rechtfertigungsgrund rechtfertigt nicht automatisch. Erst wenn alle
         gesetzlichen Voraussetzungen erfüllt sind, entfällt die Rechtswidrigkeit.
@@ -112,12 +150,14 @@ import { DecisionNodeComponent } from './decision-node.component';
         </div>
       }
 
+      }
+
       <div class="actions">
         <button mat-stroked-button type="button" (click)="service.back()">
           <mat-icon aria-hidden="true">arrow_back</mat-icon>
           Zurück zu Stufe 1
         </button>
-        @if (service.justified()) {
+        @if (service.justified() || service.wrongfulnessDenied()) {
           <button mat-flat-button color="primary" type="button" (click)="service.goToStage('ERGEBNIS')">
             Ergebnis ansehen
             <mat-icon aria-hidden="true">flag</mat-icon>
@@ -350,6 +390,22 @@ export class DelictStageRechtswidrigkeitComponent {
   readonly justificationStatus = computed<CheckStatus>(
     () => this.service.justification()?.status ?? 'OFFEN',
   );
+
+  private readonly wrongfulnessMap = computed(() => {
+    const map = new Map<string, { status: CheckStatus; answer: CheckAnswer | null }>();
+    for (const entry of this.service.wrongfulness()?.checks ?? []) {
+      map.set(entry.check.id, { status: entry.status, answer: entry.answer });
+    }
+    return map;
+  });
+
+  wrongfulnessStatusOf(checkId: string): CheckStatus {
+    return this.wrongfulnessMap().get(checkId)?.status ?? 'OFFEN';
+  }
+
+  wrongfulnessAnswerOf(checkId: string): CheckAnswer | null {
+    return this.wrongfulnessMap().get(checkId)?.answer ?? null;
+  }
 
   statusOf(checkId: string): CheckStatus {
     return this.checkMap().get(checkId)?.status ?? 'OFFEN';

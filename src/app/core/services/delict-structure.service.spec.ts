@@ -68,8 +68,14 @@ describe('DelictStructureService', () => {
     expect(service.stage()).toBe('SCHULD');
     expect(service.justificationChosen()).toBe(true);
 
+    // Die zweite Alternative der Gruppe bleibt bejaht: Das Ergebnis ändert sich nicht,
+    // deshalb bleiben die späteren Stufen erhalten.
     service.answerTatbestand('kv-misshandlung', 'NEIN');
+    expect(service.stage()).toBe('SCHULD');
+    expect(service.justificationChosen()).toBe(true);
 
+    // Jetzt entfällt die Gruppe insgesamt: Die späteren Stufen werden zurückgesetzt.
+    service.answerTatbestand('kv-gesundheitsschaedigung', 'NEIN');
     expect(service.stage()).toBe('TATBESTAND');
     expect(service.justificationId()).toBeNull();
     expect(service.justificationChosen()).toBe(false);

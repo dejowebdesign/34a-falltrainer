@@ -24,6 +24,7 @@ interface AnswerOption {
       [class.node--no]="status() === 'NICHT_ERFUELLT'"
       [class.node--open]="status() === 'OFFEN' && !!answer()"
       [class.node--active]="active()"
+      [class.node--dimmed]="dimmed()"
       [attr.aria-current]="active() ? 'step' : null"
     >
       <header class="node__head">
@@ -96,6 +97,18 @@ interface AnswerOption {
       .node--active {
         border-color: var(--delikt-heading);
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--delikt-heading) 30%, transparent);
+      }
+      /*
+       * Verneinte Alternative einer bereits erfüllten ODER-Gruppe: Die Gruppe ist
+       * erfüllt, deshalb wird das einzelne Nein nicht als Fehler hervorgehoben.
+       */
+      .node--dimmed {
+        opacity: 0.72;
+        border-left-color: var(--delikt-ice-border);
+        background: var(--delikt-ice);
+      }
+      .node--dimmed .node__state {
+        color: var(--ft-muted);
       }
       .node__head {
         display: flex;
@@ -221,6 +234,9 @@ export class DecisionNodeComponent {
   readonly status = input<CheckStatus>('OFFEN');
   readonly index = input<string>('');
   readonly active = input(false);
+
+  /** Verneinte Alternative einer erfüllten Gruppe: sachlich neutral darstellen. */
+  readonly dimmed = input(false);
 
   readonly answerChange = output<CheckAnswer>();
 
