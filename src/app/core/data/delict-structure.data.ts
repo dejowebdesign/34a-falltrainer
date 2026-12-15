@@ -142,9 +142,9 @@ const diebstahl243: DelictDefinition = {
     'Prüfungsrelevant: Einbruchdiebstahl, besonders gesicherte Sachen und der Diebstahl unter Ausnutzung einer Hilflosigkeit. Wichtig ist die Abgrenzung zur Qualifikation nach § 244 StGB.',
   baseDelictId: 'diebstahl',
   hints: [
-    'Liegt ein Regelbeispiel vor, erhöht sich der Strafrahmen des § 242 StGB auf Freiheitsstrafe von drei Monaten bis zu zehn Jahren (§ 243 Abs. 1 Satz 2 StGB).',
+    'Liegt ein besonders schwerer Fall vor, wird der Diebstahl nach § 243 Abs. 1 Satz 1 StGB mit Freiheitsstrafe von drei Monaten bis zu zehn Jahren bestraft.',
     'Nach § 243 Abs. 2 StGB ist ein besonders schwerer Fall bei einer geringwertigen Sache ausgeschlossen; das gilt nicht für Nr. 7 (Waffen, Kriegswaffen, Sprengstoff).',
-    'Absatz 3 (minder schwerer Fall: Freiheitsstrafe von einem Jahr bis zu zehn Jahren) ist eine Strafzumessungsregel und nicht gesondert abgebildet.',
+    '§ 243 StGB besteht aus Absatz 1 (Strafrahmen und Regelbeispiele) und Absatz 2 (Ausschluss bei geringwertiger Sache); weitere Absätze gibt es nicht.',
   ],
   groups: [
     {

@@ -1,5 +1,13 @@
 # Fachprüfung Deliktsaufbau – Phase 3: §§ 243, 244, 250 StGB
 
+> **Korrekturhinweis (Phase 4, 15.12.2026):** Dieser Bericht enthält in der
+> ursprünglichen Fassung eine **falsche Angabe zu § 243 StGB**. § 243 StGB hat
+> nur Absatz 1 und Absatz 2; einen Absatz 3 (minder schwerer Fall) gibt es
+> nicht. Die Aussagen zu „§ 243 Abs. 3" unten sind daher falsch und wurden in
+> Phase 4 aus Daten, Hinweisen und Tests entfernt. Der Bericht bleibt als
+> historisches Dokument unverändert; maßgeblich ist
+> `docs/fachpruefung-deliktsaufbau-phase-4.md`.
+
 Rechtsprüfung und Regressionstests der §§ 243, 244 und 250 StGB gegen die
 amtliche Gesetzesfassung. Ausgangsstand: Commit `a76c34f`, 804 Tests, Build grün.
 

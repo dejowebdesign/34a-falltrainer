@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { CheckAnswer } from '../models';
 import { DelictStructureService } from '../services/delict-structure.service';
 import { getDelict } from '../data/delict-structure.data';
+import { LEGAL_NORMS } from '../data/legal-norms.data';
 
 /**
  * Regressionstests zu §§ 243, 244 und 250 StGB gegen die amtliche
@@ -331,7 +332,7 @@ describe('Deliktsaufbau – §§ 243, 244 und 250 StGB', () => {
       expect(reasons).not.toContain('Regelbeispiel nach § 243 Abs. 1 StGB');
     });
 
-    it('bildet Abs. 1 bis 3 des § 243 StGB in den Hinweisen ab', () => {
+    it('bildet Abs. 1 und Abs. 2 des § 243 StGB in den Hinweisen ab', () => {
       const delict = getDelict('diebstahl-243')!;
       const hints = (delict.hints ?? []).join(' ');
 
@@ -339,9 +340,107 @@ describe('Deliktsaufbau – §§ 243, 244 und 250 StGB', () => {
       expect(hints).toContain('Abs. 2');
       expect(hints).toContain('geringwertigen Sache');
       expect(hints).toContain('nicht für Nr. 7');
-      expect(hints).toContain('Absatz 3');
-      expect(hints).toContain('Strafzumessungsregel');
       expect(delict.checks.some((check) => (check.norm ?? '').includes('Abs. 3'))).toBeFalse();
+    });
+
+    it('erfindet keinen Absatz 3 des § 243 StGB', () => {
+      const delict = getDelict('diebstahl-243')!;
+      const texts = [
+        delict.kindExplanation,
+        delict.examNote,
+        ...(delict.hints ?? []),
+        ...delict.groups!.flatMap((group) => [group.label, group.note ?? '']),
+        ...delict.checks.flatMap((check) => [
+          check.label,
+          check.question,
+          check.explanation,
+          check.hint ?? '',
+          check.norm ?? '',
+        ]),
+      ].join(' ');
+
+      expect(texts).not.toMatch(/Absatz 3|Abs\. 3/);
+      expect(texts).not.toMatch(/minder schwer/i);
+      expect(texts).not.toMatch(/von einem Jahr bis zu zehn Jahren/);
+    });
+
+    it('nennt Abs. 1 Satz 1 als Strafrahmen und Abs. 1 Satz 2 als Regelbeispiele', () => {
+      const hints = (getDelict('diebstahl-243')!.hints ?? []).join(' ');
+
+      expect(hints).toContain('§ 243 Abs. 1 Satz 1 StGB');
+      expect(hints).not.toContain('Abs. 1 Satz 2 StGB');
+    });
+
+    it('führt in der Knowledge Base nur Absatz 1 und Absatz 2 des § 243 StGB', () => {
+      const norm = LEGAL_NORMS.find((entry) => entry.id === 'stgb-243')!;
+      expect(norm).withContext('stgb-243 fehlt').toBeDefined();
+
+      const text = norm.officialText ?? '';
+      expect(text).toContain('(1)');
+      expect(text).toContain('(2)');
+      expect(text).not.toMatch(/\(3\)/);
+      expect(text).not.toMatch(/minder schwer/i);
+      expect(text).toContain('drei Monaten bis zu zehn Jahren');
+      expect(text).toContain('geringwertige Sache');
+    });
+
+    it('bildet die Regelbeispiele Nr. 1 bis 7 als Alternativen ab', () => {
+      const delict = getDelict('diebstahl-243')!;
+      const group = delict.groups!.find((entry) => entry.id === 'rb-243')!;
+
+      expect(group.paths?.length).toBe(7);
+      for (const nummer of [1, 2, 3, 4, 5, 6, 7]) {
+        expect(group.paths!.some((path) => path.ids.some((id) => {
+          const check = delict.checks.find((entry) => entry.id === id)!;
+          return (check.norm ?? '').includes(`Abs. 1 Nr. ${nummer} StGB`);
+        })))
+          .withContext(`Nr. ${nummer}`)
+          .toBeTrue();
+      }
+    });
+
+    it('führt Abs. 2 als Ausschlussmerkmal und nicht als Pflichtmerkmal', () => {
+      const delict = getDelict('diebstahl-243')!;
+      const ausschluss = delict.checks.find((check) => check.id === 'rb-243-nicht-geringwertig')!;
+      const paths = delict.groups!.find((entry) => entry.id === 'rb-243')!.paths!;
+
+      expect(ausschluss.norm).toContain('Abs. 2');
+      expect(paths.every((path) => path.ids.includes('rb-243-nicht-geringwertig'))).toBeFalse();
+      expect(paths.filter((path) => path.excludedBy?.includes('rb-243-nicht-geringwertig')).length)
+        .withContext('Nr. 1 bis 6')
+        .toBe(6);
+    });
+
+    it('verweist in keiner Auswertung auf einen minder schweren Fall nach § 243 StGB', () => {
+      const auswertungen = [
+        () => {
+          service.selectDelict('diebstahl-243');
+          answerAll('diebstahl-243', 'NEIN', {
+            ...Object.fromEntries(diebstahlBasis.map((id) => [id, 'JA'])),
+            'rb-243-einbruch': 'JA',
+          });
+          finishRun();
+        },
+        () => {
+          service.selectDelict('diebstahl-243');
+          answerAll('diebstahl-243', 'NEIN');
+        },
+        () => {
+          service.selectDelict('diebstahl-243');
+          answerAll('diebstahl-243', 'JA');
+          finishRun();
+        },
+      ];
+
+      for (const run of auswertungen) {
+        run();
+        const assessment = service.assessment()!;
+        const texte = [assessment.headline, ...assessment.reasons, ...assessment.notes].join(' ');
+
+        expect(texte).not.toMatch(/minder schwer/i);
+        expect(texte).not.toMatch(/von einem Jahr bis zu zehn Jahren/);
+        expect(texte).not.toMatch(/§ 243 Abs\. 3/);
+      }
     });
 
     it('nennt § 243 StGB nicht als „ebenfalls erfüllt“', () => {

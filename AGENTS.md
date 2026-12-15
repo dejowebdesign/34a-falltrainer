@@ -187,9 +187,11 @@ Rules:
   liefert dort nichts, sonst listet der Hinweis „Weitere Deliktsformen" alle
   Delikte der Gruppe auf.
 - §§ 243, 244, 250 StGB folgen der amtlichen Gliederung, nie einer erfundenen
-  Nummerierung. § 243: Abs. 1 Nr. 1–7 (Nr. 1 mit den vier Begehungsweisen
+  Nummerierung. § 243 hat **nur Absatz 1 und Absatz 2** – keinen Abs. 3 und
+  keinen minder schweren Fall: Abs. 1 Satz 1 Strafrahmen (drei Monate bis zehn
+  Jahre), Abs. 1 Satz 2 Nr. 1–7 (Nr. 1 mit den vier Begehungsweisen
   Einbrechen/Einsteigen/falscher Schlüssel/Verborgenhalten), Abs. 2 als
-  Ausschlussmerkmal, Abs. 3 Strafrahmen. § 244: Abs. 1 Nr. 1 Buchst. a/b, Nr. 2,
+  Ausschlussmerkmal. § 244: Abs. 1 Nr. 1 Buchst. a/b, Nr. 2,
   Nr. 3 (Wohnungseinbruchdiebstahl, vier Begehungsweisen); Abs. 2 (Versuch),
   Abs. 3 (minder schwerer Fall), Abs. 4 (dauerhaft genutzte Privatwohnung) sind
   Hinweise, keine Prüfmerkmale. § 250: Abs. 1 Nr. 1 Buchst. a–c + Nr. 2,
@@ -228,8 +230,11 @@ Rules:
   `features/deliktsaufbau/deliktsaufbau.component.spec.ts`.
 - Fachprüfung und Korrekturen sind in `docs/fachpruefung-deliktsaufbau.md`,
   `docs/fachpruefung-deliktsaufbau-korrekturen.md`,
-  `docs/fachpruefung-deliktsaufbau-nachtrag.md` und
-  `docs/fachpruefung-deliktsaufbau-phase-3.md` dokumentiert.
+  `docs/fachpruefung-deliktsaufbau-nachtrag.md`,
+  `docs/fachpruefung-deliktsaufbau-phase-3.md` und
+  `docs/fachpruefung-deliktsaufbau-phase-4.md` dokumentiert. Der Phase-3-Bericht
+  enthält einen falschen Abs.-3-Hinweis zu § 243 StGB; er trägt einen
+  Korrekturhinweis, maßgeblich ist Phase 4.
 
 ## Testing notes
 
