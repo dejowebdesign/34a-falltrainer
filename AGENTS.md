@@ -236,6 +236,37 @@ Rules:
   nicht zusätzlich als Rechtfertigungsgrund angeboten (`appliesToDelicts`).
 - Design-Tokens `--delikt-*` stehen in `src/styles.css`. Textfarben auf Karten
   nutzen `--delikt-heading`, nicht `--delikt-navy` (sonst unlesbar im Dark Mode).
+
+### Lernführung (Phase 8)
+
+- **Rückmeldung je Antwort:** Jeder Satz zur Folge einer Antwort steht in
+  `core/rules/delict-answer-feedback.ts` (`answerFeedback()`); die Stufen reichen
+  nur den Kontext hinein (`stage`, `openInStage`, `stageStatus`, `groupStatus`,
+  `groupSatisfiedByOther`, `stageResultOverride`). `DecisionNodeComponent` zeigt
+  das Ergebnis über den Input `feedback`. Keine Formulierung im Template, keine
+  Strafbarkeits- oder Straflosigkeitsbehauptung in der Rückmeldung.
+- Die Folge eines verneinten Merkmals ist je Stufe verschieden formuliert. In der
+  Schuldfähigkeit braucht jedes Merkmal einen eigenen Satz (`stageResultOverride`):
+  § 19/§ 20 StGB schließen die Schuld aus, § 21 StGB mindert sie nur.
+- „Nicht bekannt“ bleibt offen und wird nie als beantwortet gezählt.
+- **Fortschritt:** `DelictStructureService.stageProgress()` (answered/total/open
+  der laufenden Stufe inkl. gewähltem Grund) ist die einzige Quelle für den
+  Stufenzähler; `progress()`/`progressFor()` bleiben stufenbasiert
+  (0/33/66/90/100) und dürfen nicht auf Antwortfortschritt umgestellt werden. Der
+  Balken zeigt den Stufen-, die Zahl den Merkmalsfortschritt.
+- **Fachbegriffe:** `core/data/delict-glossary.data.ts` +
+  `delict-glossary.component.ts`. Nur Begriffe, die in den Prüfmerkmalen
+  vorkommen; keine zusätzlichen Normen.
+- **Protokoll:** `DelictStructureService.protocol()` +
+  `delict-protocol.component.ts` auf der Ergebnisseite. Es zeigt nur, was der
+  Lernende geantwortet hat, und wird nicht zur Rechtsbewertung umgedeutet.
+- **Nicht prüfbare Zusatzmerkmale** (Grundtatbestand nicht erfüllt) haben
+  gesperrte Antwortknöpfe; die Erklärung bleibt beim Knoten-Badge.
+- `selectJustification` / `selectExcuse` sind idempotent: Erneutes Wählen
+  desselben Grundes löscht keine Antworten, ein Wechsel schon.
+- Der Kopfbereich ist im Durchlauf kompakt (`.hero--compact`, Einleitung nur auf
+  der Auswahlseite). Glossar und Protokoll sind eigene Komponenten, damit das
+  Stylesheet der Shell im 6-kB-Budget bleibt.
 - Der Deliktkatalog bleibt auf den DIHK-Rahmenstoffplan begrenzt. Neue Delikte
   nur mit Merkmalen, Gruppen, `requires` und `negligence` ergänzen; fehlender
   Normwortlaut wird über `normTextSource: 'FEHLT'` gekennzeichnet, nie erfunden.
@@ -250,7 +281,10 @@ Rules:
   `core/rules/delict-structure-abschlusspruefung.spec.ts` (Phase 7: O2–O6,
   Versuchsklauseln, `requires`-Widersprüche),
   `core/services/delict-structure.service.spec.ts`,
-  `features/deliktsaufbau/deliktsaufbau.component.spec.ts`.
+  `features/deliktsaufbau/deliktsaufbau.component.spec.ts`,
+  `core/rules/delict-answer-feedback.spec.ts` (Phase 8: Rückmeldungen),
+  `features/deliktsaufbau/deliktsaufbau-lernfuehrung.spec.ts` (Phase 8:
+  Lernführung im DOM).
 - Fachprüfung und Korrekturen sind in `docs/fachpruefung-deliktsaufbau.md`,
   `docs/fachpruefung-deliktsaufbau-korrekturen.md`,
   `docs/fachpruefung-deliktsaufbau-nachtrag.md`,
@@ -272,6 +306,9 @@ Rules:
   Vorschriften neu erhoben und die offenen Punkte O2–O6 umgesetzt; O7
   (Primärquellenabgleich) ist entschärft, aber nicht geschlossen, O1
   (Katalogumfang § 263/§ 265a) und O8 (DIHK-Rahmenstoffplan) bleiben offen.
+  Phase 8 (`docs/lernfuehrung-deliktsaufbau-phase-8.md`) hat die Lernführung
+  umgesetzt (Rückmeldung je Antwort, Stufenzähler, Glossar, Protokoll, kompakter
+  Kopfbereich), ohne Normen, Merkmale oder Ergebnislogik zu ändern.
 
 ## Testing notes
 

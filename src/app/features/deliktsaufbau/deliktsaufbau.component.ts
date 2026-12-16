@@ -4,6 +4,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { AssessmentOutcome, CheckStatus } from '../../core/models';
 import { DelictStructureService } from '../../core/services/delict-structure.service';
 import { DelictPickerComponent } from './delict-picker.component';
+import { DelictGlossaryComponent } from './delict-glossary.component';
+import { DelictProtocolComponent } from './delict-protocol.component';
 import { DelictStageTatbestandComponent } from './delict-stage-tatbestand.component';
 import { DelictStageRechtswidrigkeitComponent } from './delict-stage-rechtswidrigkeit.component';
 import { DelictStageSchuldComponent } from './delict-stage-schuld.component';
@@ -30,16 +32,20 @@ interface ResultRow {
     DelictStageTatbestandComponent,
     DelictStageRechtswidrigkeitComponent,
     DelictStageSchuldComponent,
+    DelictGlossaryComponent,
+    DelictProtocolComponent,
   ],
   template: `
     <div class="ft-container ft-page delikt-page">
-      <header class="hero">
+      <header class="hero" [class.hero--compact]="!!service.delict()">
         <span class="hero__eyebrow">Deliktsaufbau</span>
         <h1>Strafbarkeit prüfen in drei Stufen</h1>
-        <p class="hero__intro">
-          Wählen Sie einen Straftatbestand aus dem Prüfungsstoff der Sachkundeprüfung nach § 34a
-          GewO und prüfen Sie ihn Schritt für Schritt: Tatbestand, Rechtswidrigkeit und Schuld.
-        </p>
+        @if (!service.delict()) {
+          <p class="hero__intro">
+            Wählen Sie einen Straftatbestand aus dem Prüfungsstoff der Sachkundeprüfung nach § 34a
+            GewO und prüfen Sie ihn Schritt für Schritt: Tatbestand, Rechtswidrigkeit und Schuld.
+          </p>
+        }
 
         <ol class="stepper" aria-label="Prüfungsstufen">
           <li [class.stepper__item--active]="service.stage() === 'TATBESTAND'">
@@ -116,6 +122,8 @@ interface ResultRow {
             </div>
           </div>
 
+          <app-delict-glossary />
+
           @switch (service.stage()) {
             @case ('TATBESTAND') {
               <app-delict-stage-tatbestand />
@@ -175,6 +183,12 @@ interface ResultRow {
                       </p>
                     }
                   </div>
+
+                  @if (service.protocol().length > 0) {
+                    <div class="result__block">
+                      <app-delict-protocol [stages]="service.protocol()" />
+                    </div>
+                  }
 
                   @if (assessment.notes.length > 0) {
                     <div class="result__block result__block--notes">
@@ -243,6 +257,17 @@ interface ResultRow {
         max-width: 720px;
         line-height: 1.6;
         color: color-mix(in srgb, var(--delikt-navy-text) 82%, transparent);
+      }
+      /*
+       * Im laufenden Durchlauf trägt die Kopfzeile nur Stepper und Fortschritt;
+       * die Einleitung steht auf der Auswahlseite.
+       */
+      .hero--compact {
+        padding-block: clamp(0.8rem, 2vw, 1.1rem);
+        gap: 0.6rem;
+      }
+      .hero--compact h1 {
+        font-size: clamp(1.25rem, 2.4vw, 1.5rem);
       }
       .stepper {
         list-style: none;
@@ -524,7 +549,13 @@ interface ResultRow {
           width: 100%;
         }
         .workbench__actions button {
-          flex: 1 1 100%;
+          flex: 1 1 0;
+          min-width: 0;
+          padding-inline: 0.4rem;
+          font-size: 0.78rem;
+        }
+        .workbench__actions button mat-icon {
+          display: none;
         }
         .actions {
           justify-content: stretch;
@@ -539,19 +570,25 @@ interface ResultRow {
 export class DeliktsaufbauComponent {
   readonly service = inject(DelictStructureService);
 
+
   readonly progressLabel = computed(() => {
-    switch (this.service.stage()) {
-      case 'AUSWAHL':
-        return 'Delikt auswählen';
-      case 'TATBESTAND':
-        return 'Stufe 1 von 3';
-      case 'RECHTFERTIGUNG':
-        return 'Stufe 2 von 3';
-      case 'SCHULD':
-        return 'Stufe 3 von 3';
-      default:
-        return 'Auswertung';
-    }
+    const stageLabel = (() => {
+      switch (this.service.stage()) {
+        case 'AUSWAHL':
+          return 'Delikt auswählen';
+        case 'TATBESTAND':
+          return 'Stufe 1 von 3';
+        case 'RECHTFERTIGUNG':
+          return 'Stufe 2 von 3';
+        case 'SCHULD':
+          return 'Stufe 3 von 3';
+        default:
+          return 'Auswertung';
+      }
+    })();
+    const progress = this.service.stageProgress();
+    if (!this.service.delict() || progress.total === 0) return stageLabel;
+    return `${stageLabel} · ${progress.answered} von ${progress.total} Merkmalen beantwortet`;
   });
 
   readonly resultRows = computed<ResultRow[]>(() => {

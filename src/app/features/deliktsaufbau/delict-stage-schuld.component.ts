@@ -5,6 +5,7 @@ import { CheckAnswer, CheckStatus, DelictCheck, GuiltCheck } from '../../core/mo
 import { EXCUSES, GUILT_CHECKS } from '../../core/data/delict-structure.data';
 import { DelictStructureService } from '../../core/services/delict-structure.service';
 import { DecisionNodeComponent } from './decision-node.component';
+import { answerFeedback } from '../../core/rules/delict-answer-feedback';
 
 /**
  * Stufe III – Schuld.
@@ -21,6 +22,12 @@ import { DecisionNodeComponent } from './decision-node.component';
       <header class="stage__head">
         <h2 id="stage-3-title">III. Schuld</h2>
         <p>Kann der Täter persönlich für die Handlung verantwortlich gemacht werden?</p>
+        @if (service.stageProgress().total > 0) {
+          <p class="stage__meta">
+            {{ service.stageProgress().answered }} von {{ service.stageProgress().total }} Merkmalen
+            beantwortet
+          </p>
+        }
       </header>
 
       <div class="stage__root">
@@ -46,6 +53,7 @@ import { DecisionNodeComponent } from './decision-node.component';
             [status]="capacityStatusOf(check.id)"
             [index]="''"
             [active]="activeCapacityId() === check.id"
+            [feedback]="feedbackForCapacity(check)"
             (answerChange)="service.answerGuilt(check.id, $event)"
           />
           @if (check.id === 'guilt-20-biologisch') {
@@ -127,6 +135,7 @@ import { DecisionNodeComponent } from './decision-node.component';
                   [status]="excuseStatusOf(check.id)"
                   [index]="indexOfExcuse(check.id)"
                   [active]="activeExcuseId() === check.id"
+                  [feedback]="feedbackForExcuse(check)"
                   (answerChange)="service.answerExcuse(check.id, $event)"
                 />
               }
@@ -206,6 +215,12 @@ import { DecisionNodeComponent } from './decision-node.component';
       .stage__head p {
         margin: 0;
         color: var(--ft-muted);
+      }
+      .stage__meta {
+        margin-top: 0.25rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--delikt-steel);
       }
       .stage__root {
         display: flex;
@@ -495,6 +510,48 @@ export class DelictStageSchuldComponent {
       (check) => check.id === checkId,
     );
     return index >= 0 ? `${index + 1}` : '';
+  }
+
+  /**
+   * Folge einer Antwort zur Schuldfähigkeit. § 19 und § 20 StGB schließen die
+   * Schuld aus, § 21 StGB mindert sie nur – die Sätze sind deshalb je Merkmal
+   * unterschiedlich.
+   */
+  feedbackForCapacity(check: GuiltCheck) {
+    const override =
+      check.effect === 'VERMINDERT'
+        ? 'Eine verminderte Schuldfähigkeit ist damit nicht belegt; die Schuld bleibt bestehen.'
+        : check.effect === 'SCHULDUNFAEHIG'
+          ? `Damit ist die Schuldunfähigkeit nach ${check.norm} nicht belegt.`
+          : 'Das Merkmal wirkt sich auf die Schuld nicht aus.';
+    return answerFeedback({
+      check: this.asCheck(check),
+      answer: this.capacityAnswerOf(check.id),
+      status: this.capacityStatusOf(check.id),
+      stage: 'SCHULDFAEHIGKEIT',
+      openInStage: this.service.stageProgress().open,
+      stageStatus: this.capacityStatus(),
+      stageResultOverride: override,
+    });
+  }
+
+  feedbackForExcuse(check: DelictCheck) {
+    return answerFeedback({
+      check,
+      answer: this.excuseAnswerOf(check.id),
+      status: this.excuseStatusOf(check.id),
+      stage: 'ENTSCHULDIGUNG',
+      groupStatus: check.group
+        ? this.guilt()?.excuse?.level.groups.find((entry) => entry.group.id === check.group)?.status
+        : undefined,
+      groupSatisfiedByOther:
+        !!check.group &&
+        this.excuseStatusOf(check.id) === 'NICHT_ERFUELLT' &&
+        this.guilt()?.excuse?.level.groups.find((entry) => entry.group.id === check.group)?.status ===
+          'ERFUELLT',
+      openInStage: this.service.stageProgress().open,
+      stageStatus: this.excuseStatus(),
+    });
   }
 
   capacityLabel(): string {

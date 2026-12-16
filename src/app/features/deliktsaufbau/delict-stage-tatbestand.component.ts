@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { CheckAnswer, CheckGroup, CheckStatus, DelictCheck } from '../../core/models';
 import { DelictStructureService } from '../../core/services/delict-structure.service';
 import { qualificationCheckIds } from '../../core/rules/delict-structure-engine';
+import { answerFeedback } from '../../core/rules/delict-answer-feedback';
 import { DecisionNodeComponent } from './decision-node.component';
 
 interface CheckBlock {
@@ -27,6 +28,12 @@ interface CheckBlock {
         <header class="stage__head">
           <h2 id="stage-1-title">I. Tatbestand</h2>
           <p>Liegen der objektive und der subjektive Tatbestand vor?</p>
+          @if (service.stageProgress().total > 0) {
+            <p class="stage__meta">
+              {{ service.stageProgress().answered }} von {{ service.stageProgress().total }} Merkmalen
+              beantwortet
+            </p>
+          }
         </header>
 
         <div class="stage__root">
@@ -76,6 +83,7 @@ interface CheckBlock {
                       [dimmed]="isDimmedAlternative(check)"
                       [badge]="badgeFor(check)"
                       [blocked]="isBlockedQualification(check)"
+                      [feedback]="feedbackFor(check)"
                       (answerChange)="answer(check.id, $event)"
                     />
                   }
@@ -89,6 +97,7 @@ interface CheckBlock {
                     [index]="objectiveIndex(check.id)"
                     [active]="activeCheckId() === check.id"
                     [badge]="badgeFor(check)"
+                    [feedback]="feedbackFor(check)"
                     (answerChange)="answer(check.id, $event)"
                   />
                 }
@@ -110,6 +119,7 @@ interface CheckBlock {
                 [active]="activeCheckId() === check.id"
                 [badge]="badgeFor(check)"
                 [blocked]="isBlockedQualification(check)"
+                [feedback]="feedbackFor(check)"
                 (answerChange)="answer(check.id, $event)"
               />
             }
@@ -203,6 +213,12 @@ interface CheckBlock {
       .stage__head p {
         margin: 0;
         color: var(--ft-muted);
+      }
+      .stage__meta {
+        margin-top: 0.25rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--delikt-steel);
       }
       .stage__root {
         display: flex;
@@ -576,6 +592,21 @@ export class DelictStageTatbestandComponent {
 
   resultClass(status: CheckStatus): string {
     return `${this.decisionClass(status)} decision--result`;
+  }
+
+  feedbackFor(check: DelictCheck) {
+    return answerFeedback({
+      check,
+      answer: this.answerOf(check.id),
+      status: this.statusOf(check.id),
+      stage: 'TATBESTAND',
+      modifier: this.modifierIds().has(check.id),
+      optional: check.optional === true,
+      groupStatus: check.group ? this.groupStatus(check.group) : undefined,
+      groupSatisfiedByOther: this.isDimmedAlternative(check),
+      openInStage: this.service.stageProgress().open,
+      stageStatus: this.tatbestandStatus(),
+    });
   }
 
   answer(checkId: string, answer: CheckAnswer): void {

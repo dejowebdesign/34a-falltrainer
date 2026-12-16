@@ -1,6 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
   CheckAnswer,
+  CheckStatus,
   DelictAssessment,
   DelictDefinition,
   DelictEvaluation,
@@ -9,6 +10,7 @@ import {
 } from '../models';
 import {
   DELICTS,
+  GUILT_CHECKS,
   JUSTIFICATIONS,
   getDelict,
   getExcuse,
@@ -38,6 +40,19 @@ interface StoredRun {
 }
 
 const STORAGE_KEY = 'ft-delict-structure';
+
+/** Eine beantwortete Prüfungszeile des Protokolls. */
+export interface ProtocolEntry {
+  label: string;
+  norm: string;
+  answer: CheckAnswer;
+  status: CheckStatus;
+}
+
+export interface ProtocolStage {
+  stage: string;
+  entries: ProtocolEntry[];
+}
 const STAGES: DelictStage[] = ['AUSWAHL', 'TATBESTAND', 'RECHTFERTIGUNG', 'SCHULD', 'ERGEBNIS'];
 
 /**
@@ -121,6 +136,104 @@ export class DelictStructureService {
 
   readonly progress = computed(() => progressFor(this.stage()));
 
+  /**
+   * Protokoll der eigenen Angaben. Es zeigt je Stufe, welche Merkmale wie
+   * beantwortet wurden, damit das Ergebnis nachvollziehbar bleibt.
+   */
+  readonly protocol = computed<ProtocolStage[]>(() => {
+    const delict = this.delict();
+    if (!delict) return [];
+    const stages: ProtocolStage[] = [];
+
+    const tatbestand = this.tatbestand();
+    const tatbestandEntries = [...(tatbestand?.objektiv.checks ?? []), ...(tatbestand?.subjektiv.checks ?? [])]
+      .filter((entry) => entry.answer !== null)
+      .map((entry) => ({
+        label: entry.check.label,
+        norm: entry.check.norm,
+        answer: entry.answer as CheckAnswer,
+        status: entry.status,
+      }));
+    if (tatbestandEntries.length > 0) {
+      stages.push({ stage: 'I. Tatbestand', entries: tatbestandEntries });
+    }
+
+    const justification = this.justification();
+    const rechtswidrigkeitEntries = [
+      ...(this.wrongfulness()?.checks ?? []),
+      ...(justification?.level.checks ?? []),
+    ]
+      .filter((entry) => entry.answer !== null)
+      .map((entry) => ({
+        label: entry.check.label,
+        norm: entry.check.norm,
+        answer: entry.answer as CheckAnswer,
+        status: entry.status,
+      }));
+    if (rechtswidrigkeitEntries.length > 0) {
+      stages.push({
+        stage: justification ? `II. Rechtswidrigkeit – ${justification.ground.label}` : 'II. Rechtswidrigkeit',
+        entries: rechtswidrigkeitEntries,
+      });
+    }
+
+    const guilt = this.assessment()?.guilt;
+    const schuldEntries = [
+      ...(guilt?.capacity.checks ?? []).map((entry) => ({
+        label: entry.check.label,
+        norm: entry.check.norm,
+        answer: entry.answer as CheckAnswer | null,
+        status: entry.status,
+      })),
+      ...(guilt?.excuse?.level.checks ?? []).map((entry) => ({
+        label: entry.check.label,
+        norm: entry.check.norm,
+        answer: entry.answer as CheckAnswer | null,
+        status: entry.status,
+      })),
+    ]
+      .filter((entry) => entry.answer !== null)
+      .map((entry) => ({ ...entry, answer: entry.answer as CheckAnswer }));
+    if (schuldEntries.length > 0) {
+      stages.push({ stage: 'III. Schuld', entries: schuldEntries });
+    }
+
+    return stages;
+  });
+
+  /**
+   * Fortschritt innerhalb der laufenden Stufe. Gezählt werden die Merkmale,
+   * die aktuell geprüft werden – bei Stufe II und III einschließlich des
+   * gewählten Grundes. „Offen“ sind unbeantwortete und mit „Nicht bekannt“
+   * beantwortete Merkmale.
+   */
+  readonly stageProgress = computed<{ answered: number; total: number; open: number }>(() => {
+    const stage = this.stage();
+    let total = 0;
+    let open = 0;
+    if (stage === 'TATBESTAND') {
+      const evaluation = this.tatbestand();
+      total = this.delict()?.checks.length ?? 0;
+      open =
+        (evaluation?.objektiv.openCheckIds.length ?? 0) +
+        (evaluation?.subjektiv.openCheckIds.length ?? 0);
+    } else if (stage === 'RECHTFERTIGUNG') {
+      total =
+        (this.wrongfulness()?.checks.length ?? 0) +
+        (this.justificationGround()?.checks.length ?? 0);
+      open =
+        (this.wrongfulness()?.openCheckIds.length ?? 0) +
+        (this.justification()?.level.openCheckIds.length ?? 0);
+    } else if (stage === 'SCHULD') {
+      const guilt = this.assessment()?.guilt;
+      total = GUILT_CHECKS.length + (this.excuseGround()?.checks.length ?? 0);
+      open =
+        (guilt?.capacity.checks.filter((entry) => entry.status === 'OFFEN').length ?? 0) +
+        (guilt?.excuse?.level.openCheckIds.length ?? 0);
+    }
+    return { answered: Math.max(total - open, 0), total, open };
+  });
+
   readonly canOpenJustification = computed(() => this.tatbestandFulfilled());
 
   readonly canOpenSchuld = computed(
@@ -179,6 +292,8 @@ export class DelictStructureService {
   }
 
   selectJustification(id: string | null): void {
+    // Erneutes Anklicken desselben Grundes darf die Antworten nicht löschen.
+    if (this.justificationChosen() && this.justificationId() === id) return;
     this.justificationId.set(id);
     this.justificationChosen.set(true);
     this.justificationAnswers.set({});
@@ -199,6 +314,7 @@ export class DelictStructureService {
   }
 
   selectExcuse(id: string | null): void {
+    if (this.excuseChosen() && this.excuseId() === id) return;
     this.excuseId.set(id);
     this.excuseChosen.set(true);
     this.excuseAnswers.set({});

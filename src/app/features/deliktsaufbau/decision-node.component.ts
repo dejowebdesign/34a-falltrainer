@@ -1,6 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { CheckAnswer, CheckStatus, DelictCheck } from '../../core/models';
+import { AnswerFeedback } from '../../core/rules/delict-answer-feedback';
 
 interface AnswerOption {
   value: CheckAnswer;
@@ -58,13 +59,21 @@ interface AnswerOption {
             [class.answer--unknown]="option.value === 'UNBEKANNT' && answer() === 'UNBEKANNT'"
             [class.answer--selected]="answer() === option.value"
             [attr.aria-pressed]="answer() === option.value"
-            [title]="option.hint"
+            [disabled]="blocked()"
+            [title]="blocked() ? 'Erst prüfbar, wenn der Grundtatbestand erfüllt ist.' : option.hint"
             (click)="answerChange.emit(option.value)"
           >
             {{ option.label }}
           </button>
         }
       </div>
+
+      @if (feedback(); as entry) {
+        <p class="node__feedback" [class]="'node__feedback node__feedback--' + entry.tone" role="status">
+          <mat-icon aria-hidden="true">{{ feedbackIcon() }}</mat-icon>
+          <span>{{ entry.text }}</span>
+        </p>
+      }
     </article>
   `,
   styles: [
@@ -210,6 +219,52 @@ interface AnswerOption {
         gap: 0.4rem;
         margin-top: 0.15rem;
       }
+      /*
+       * Rückmeldung zur gewählten Antwort: beschreibt nur die Folge, die sich
+       * aus der bestehenden Auswertung ergibt (Merkmal, Gruppe, Stufe).
+       */
+      .node__feedback {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.4rem;
+        margin: 0.1rem 0 0;
+        padding: 0.45rem 0.6rem;
+        border-radius: var(--ft-radius);
+        font-size: 0.82rem;
+        line-height: 1.45;
+        border: 1px solid transparent;
+      }
+      .node__feedback mat-icon {
+        flex: 0 0 auto;
+        font-size: 1.05rem;
+        width: 1.05rem;
+        height: 1.05rem;
+        margin-top: 0.1rem;
+      }
+      .node__feedback--ok {
+        background: var(--delikt-ok-surface);
+        border-color: var(--delikt-ok-border);
+        color: var(--delikt-ok-text);
+      }
+      .node__feedback--no {
+        background: var(--delikt-danger-surface);
+        border-color: var(--delikt-danger-border);
+        color: var(--delikt-danger-text);
+      }
+      .node__feedback--open {
+        background: var(--delikt-amber-surface);
+        border-color: var(--delikt-amber-border);
+        color: var(--delikt-amber);
+      }
+      .node__feedback--info {
+        background: var(--delikt-ice);
+        border-color: var(--delikt-ice-border);
+        color: var(--ft-muted);
+      }
+      .answer:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
       .answer {
         flex: 1 1 5.5rem;
         min-height: 2.4rem;
@@ -270,7 +325,23 @@ export class DecisionNodeComponent {
    */
   readonly badge = input('');
 
+  /** Folge der gewählten Antwort, berechnet aus der bestehenden Auswertung. */
+  readonly feedback = input<AnswerFeedback | null>(null);
+
   readonly answerChange = output<CheckAnswer>();
+
+  readonly feedbackIcon = computed(() => {
+    switch (this.feedback()?.tone) {
+      case 'ok':
+        return 'check_circle';
+      case 'no':
+        return 'cancel';
+      case 'open':
+        return 'help_outline';
+      default:
+        return 'info';
+    }
+  });
 
   readonly options: AnswerOption[] = [
     { value: 'JA', label: 'Ja', hint: 'Das Merkmal liegt vor.' },

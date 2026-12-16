@@ -104,6 +104,12 @@ Keine Änderung an Modellen, Service, Komponenten, Routen oder Styles: die
 Darstellung bleibt unverändert, die Hinweise erscheinen im vorhandenen
 Hinweisblock der Ergebnisseite.
 
+> **Korrekturhinweis (Phase 8, 16.12.2026):** Die Aussage „die Darstellung
+> bleibt unverändert“ gilt nur für den Stand `5c7a0db`. Phase 8 hat die
+> Darstellung bewusst erweitert (Rückmeldung je Antwort, Stufenzähler, Glossar,
+> Protokoll, kompakter Kopfbereich) – ohne Normen, Merkmale oder Ergebnislogik zu
+> ändern. Maßgeblich ist `docs/lernfuehrung-deliktsaufbau-phase-8.md`.
+
 ## 6. Tests, Build, Browserprüfung
 
 - `npx tsc --noEmit -p tsconfig.json` – ohne Befund.

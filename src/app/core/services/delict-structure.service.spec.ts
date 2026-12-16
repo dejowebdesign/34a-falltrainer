@@ -157,6 +157,53 @@ describe('DelictStructureService', () => {
     expect(restored.delictId()).toBeNull();
   });
 
+  it('zählt den Fortschritt innerhalb der Stufe', () => {
+    service.selectDelict('diebstahl');
+    const delict = getDelict('diebstahl')!;
+    expect(service.stageProgress()).toEqual({
+      answered: 0,
+      total: delict.checks.length,
+      open: delict.checks.length,
+    });
+
+    service.answerTatbestand(delict.checks[0].id, 'JA');
+    expect(service.stageProgress().answered).toBe(1);
+
+    // „Nicht bekannt“ bleibt offen und zählt nicht als beantwortet.
+    service.answerTatbestand(delict.checks[1].id, 'UNBEKANNT');
+    expect(service.stageProgress().answered).toBe(1);
+    expect(service.stageProgress().open).toBe(delict.checks.length - 1);
+  });
+
+  it('löscht die Antworten nicht beim erneuten Wählen desselben Grundes', () => {
+    service.selectDelict('diebstahl');
+    answerAllTatbestand('diebstahl');
+    service.selectJustification('notwehr');
+    service.answerJustification('nw-angriff-gegenwaertig', 'JA');
+
+    service.selectJustification('notwehr');
+    expect(service.justificationAnswers()['nw-angriff-gegenwaertig']).toBe('JA');
+
+    // Ein anderer Grund beginnt dagegen mit leeren Antworten.
+    service.selectJustification('rechtfertigender-notstand');
+    expect(service.justificationAnswers()).toEqual({});
+  });
+
+  it('stellt die eigenen Angaben als Protokoll je Stufe zusammen', () => {
+    service.selectDelict('diebstahl');
+    answerAllTatbestand('diebstahl');
+    service.selectJustification('notwehr');
+    service.answerJustification('nw-angriff-gegenwaertig', 'JA');
+
+    const protocol = service.protocol();
+    expect(protocol.map((entry) => entry.stage)).toEqual([
+      'I. Tatbestand',
+      'II. Rechtswidrigkeit – Notwehr',
+    ]);
+    expect(protocol[0].entries.length).toBe(getDelict('diebstahl')!.checks.length);
+    expect(protocol[1].entries[0].answer).toBe('JA');
+  });
+
   it('blendet § 193 StGB außerhalb der Beleidigung aus', () => {
     service.selectDelict('koerperverletzung');
     expect(service.availableJustifications().map((ground) => ground.id)).not.toContain(

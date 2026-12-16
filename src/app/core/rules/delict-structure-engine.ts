@@ -411,6 +411,24 @@ function failedJustificationLabels(
 }
 
 /**
+ * Noch offene Voraussetzungen eines Rechtfertigungsgrundes.
+ *
+ * Wie bei den verneinten Merkmalen werden nur Merkmale genannt, die für das
+ * geprüfte Delikt gelten (`onlyForDelicts`).
+ */
+function openJustificationLabels(
+  justification: JustificationEvaluation,
+  delictId: string,
+): string[] {
+  const relevant = justification.ground.checks.filter(
+    (check) => !check.onlyForDelicts || check.onlyForDelicts.includes(delictId),
+  );
+  return justification.level.openCheckIds.map(
+    (id) => relevant.find((check) => check.id === id)?.label ?? id,
+  );
+}
+
+/**
  * IDs der Zusatzmerkmale (Gruppen und ihre Prüfknoten) eines Delikts, das auf
  * einem Grunddelikt aufbaut. Leer, wenn das Delikt keine Gruppen hat.
  */
@@ -558,10 +576,13 @@ export function assessDelict(
     reasons.push(
       `Der Tatbestand ist erfüllt, die Rechtswidrigkeit entfällt jedoch aufgrund des festgestellten Rechtfertigungsgrundes ${justification.ground.label} (${justification.ground.paragraph}).`,
     );
-  } else if (justificationOpen) {
+  } else if (justificationOpen && justification) {
     outcome = 'OFFEN';
+    const open = openJustificationLabels(justification, delict.id);
     reasons.push(
-      `Die Voraussetzungen von ${justification?.ground.label} (${justification?.ground.paragraph}) sind noch nicht vollständig geklärt.`,
+      open.length > 0
+        ? `Die Voraussetzungen von ${justification.ground.label} (${justification.ground.paragraph}) sind noch nicht vollständig geklärt. Unbekannt sind: ${open.join(', ')}.`
+        : `Die Voraussetzungen von ${justification.ground.label} (${justification.ground.paragraph}) sind noch nicht vollständig geklärt.`,
     );
   } else if (guilt?.incapable) {
     outcome = 'SCHULDUNFAEHIG';
@@ -580,8 +601,13 @@ export function assessDelict(
     );
   } else if (guilt?.excuse && guilt.excuse.status === 'OFFEN') {
     outcome = 'OFFEN';
+    const open = guilt.excuse.level.openCheckIds.map(
+      (id) => guilt.excuse!.ground.checks.find((check) => check.id === id)?.label ?? id,
+    );
     reasons.push(
-      `Die Voraussetzungen von ${guilt.excuse.ground.label} (${guilt.excuse.ground.paragraph}) sind noch nicht vollständig geklärt.`,
+      open.length > 0
+        ? `Die Voraussetzungen von ${guilt.excuse.ground.label} (${guilt.excuse.ground.paragraph}) sind noch nicht vollständig geklärt. Unbekannt sind: ${open.join(', ')}.`
+        : `Die Voraussetzungen von ${guilt.excuse.ground.label} (${guilt.excuse.ground.paragraph}) sind noch nicht vollständig geklärt.`,
     );
   } else {
     outcome = 'STRAFBAR';
