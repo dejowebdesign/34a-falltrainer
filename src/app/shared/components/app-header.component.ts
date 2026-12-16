@@ -54,13 +54,7 @@ export const HEADER_SCROLL_THRESHOLD = 16;
             <a mat-button routerLink="/aufgaben-nach-themengebieten" routerLinkActive="active">
               Aufgaben nach Themengebieten
             </a>
-            <a mat-button routerLink="/strafgesetzbuch" routerLinkActive="active"
-              >Strafgesetzbuch</a
-            >
-            <a mat-button routerLink="/bgb" routerLinkActive="active">BGB</a>
-            <a mat-button routerLink="/jedermannsrechte" routerLinkActive="active"
-              >Jedermannsrechte</a
-            >
+            <a mat-button routerLink="/deliktsaufbau" routerLinkActive="active">Deliktsaufbau</a>
             <a mat-button routerLink="/pruefungssimulation" routerLinkActive="active"
               >Prüfungssimulation</a
             >
@@ -145,28 +139,8 @@ export const HEADER_SCROLL_THRESHOLD = 16;
             </a>
           </li>
           <li>
-            <a
-              mat-button
-              routerLink="/strafgesetzbuch"
-              routerLinkActive="active"
-              (click)="closeMenu()"
-            >
-              Strafgesetzbuch
-            </a>
-          </li>
-          <li>
-            <a mat-button routerLink="/bgb" routerLinkActive="active" (click)="closeMenu()">
-              Bürgerliches Gesetzbuch
-            </a>
-          </li>
-          <li>
-            <a
-              mat-button
-              routerLink="/jedermannsrechte"
-              routerLinkActive="active"
-              (click)="closeMenu()"
-            >
-              Jedermannsrechte
+            <a mat-button routerLink="/deliktsaufbau" routerLinkActive="active" (click)="closeMenu()">
+              Deliktsaufbau
             </a>
           </li>
           <li>

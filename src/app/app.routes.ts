@@ -53,25 +53,12 @@ export const routes: Routes = [
     title: '34a Falltrainer – Aufgaben nach Themengebieten',
   },
   {
-    path: 'strafgesetzbuch',
+    path: 'deliktsaufbau',
     loadComponent: () =>
-      import('./features/strafgesetzbuch/strafgesetzbuch.component').then(
-        (m) => m.StrafgesetzbuchComponent,
+      import('./features/deliktsaufbau/deliktsaufbau.component').then(
+        (m) => m.DeliktsaufbauComponent,
       ),
-    title: '34a Falltrainer – Strafgesetzbuch',
-  },
-  {
-    path: 'bgb',
-    loadComponent: () => import('./features/bgb/bgb.component').then((m) => m.BgbComponent),
-    title: '34a Falltrainer – Bürgerliches Gesetzbuch',
-  },
-  {
-    path: 'jedermannsrechte',
-    loadComponent: () =>
-      import('./features/jedermannsrechte/jedermannsrechte.component').then(
-        (m) => m.JedermannsrechteComponent,
-      ),
-    title: '34a Falltrainer – Jedermannsrechte',
+    title: '34a Falltrainer – Deliktsaufbau',
   },
   {
     path: 'pruefungssimulation',

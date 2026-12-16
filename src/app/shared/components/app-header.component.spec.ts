@@ -57,18 +57,18 @@ describe('AppHeaderComponent', () => {
     const navLink = host.querySelector('a[href="/scenarios"]');
     expect(navLink).toBeTruthy();
     expect(navLink?.textContent?.trim()).toBe('Fallbeispiele');
+    const delictLink = host.querySelector('a[href="/deliktsaufbau"]');
+    expect(delictLink?.textContent?.trim()).toBe('Deliktsaufbau');
     const examLink = host.querySelector('a[href="/pruefungssimulation"]');
     expect(examLink).toBeTruthy();
     expect(examLink?.textContent?.trim()).toBe('Prüfungssimulation');
-    const stgbLink = host.querySelector('a[href="/strafgesetzbuch"]');
-    expect(stgbLink).toBeTruthy();
-    expect(stgbLink?.textContent?.trim()).toBe('Strafgesetzbuch');
-    const bgbLink = host.querySelector('a[href="/bgb"]');
-    expect(bgbLink).toBeTruthy();
-    expect(bgbLink?.textContent?.trim()).toBe('BGB');
-    const jedermannLink = host.querySelector('a[href="/jedermannsrechte"]');
-    expect(jedermannLink).toBeTruthy();
-    expect(jedermannLink?.textContent?.trim()).toBe('Jedermannsrechte');
+  });
+
+  it('verlinkt die entfernten Lernseiten nicht mehr', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    for (const removed of ['/strafgesetzbuch', '/bgb', '/jedermannsrechte']) {
+      expect(host.querySelector(`a[href="${removed}"]`)).withContext(removed).toBeNull();
+    }
   });
 
   it('hat ein aria-label am Theme-Toggle', () => {
@@ -118,7 +118,10 @@ describe('AppHeaderComponent', () => {
     expect(hrefs).toContain('/');
     expect(hrefs).toContain('/scenarios');
     expect(hrefs).toContain('/aufgaben-nach-themengebieten');
-    expect(hrefs).toContain('/strafgesetzbuch');
+    expect(hrefs).toContain('/deliktsaufbau');
     expect(hrefs).toContain('/pruefungssimulation');
+    expect(hrefs).not.toContain('/strafgesetzbuch');
+    expect(hrefs).not.toContain('/bgb');
+    expect(hrefs).not.toContain('/jedermannsrechte');
   });
 });
