@@ -1,5 +1,13 @@
 # Fachprüfung Deliktsaufbau – Phase 5: unabhängige Gesamtfachabnahme
 
+> **Korrekturhinweis (Phase 6, 16.12.2026):** § 266 StGB (Untreue) ist auf
+> Weisung des Auftraggebers aus dem interaktiven Deliktskatalog entfernt worden;
+> der Katalog umfasst seit `docs/fachpruefung-deliktsaufbau-phase-6.md` **31**
+> statt 32 Delikte. Die Matrix und die Falltabelle unten führen § 266 deshalb
+> noch als Katalogdelikt, und der Fall E08 ist in Phase 6 auf § 252 StGB neu
+> verankert worden. Der Bericht bleibt als historisches Dokument unverändert;
+> maßgeblich ist Phase 6.
+
 ## 1. Ausgangsstand
 
 - Branch: `feat/deliktsaufbau`

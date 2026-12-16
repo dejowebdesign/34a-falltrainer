@@ -1661,7 +1661,7 @@ const leistungserschleichung: DelictDefinition = {
   kindLabel: 'Eigenständiger Tatbestand',
   kindExplanation:
     '§ 265a StGB erfasst das Erschleichen bestimmter Leistungen in der Absicht, das Entgelt nicht zu entrichten – der klassische „Schwarzfahren“-Tatbestand.',
-  topic: 'Erschleichen von Leistungen und Untreue',
+  topic: 'Erschleichen von Leistungen',
   examNote: 'Prüfungsrelevant: Abgrenzung zum Betrug – § 265a StGB erfasst nur die gesetzlich genannten Leistungen.',
   checks: [
     obj({
@@ -1690,82 +1690,6 @@ const leistungserschleichung: DelictDefinition = {
   negligence: {
     available: false,
     note: '§ 265a StGB ist ein Vorsatzdelikt.',
-  },
-  normTextSource: 'GESETZESFASSUNG',
-};
-
-const untreue: DelictDefinition = {
-  id: 'untreue',
-  label: 'Untreue',
-  paragraph: '§ 266 StGB',
-  officialTitle: 'Untreue',
-  family: 'SONSTIGE',
-  kind: 'EIGENSTAENDIG',
-  kindLabel: 'Eigenständiger Tatbestand',
-  kindExplanation:
-    '§ 266 StGB hat zwei getrennte Begehungsformen: den Missbrauch einer eingeräumten Verfügungsbefugnis und die Verletzung einer Vermögensbetreuungspflicht. Beide setzen einen Vermögensnachteil voraus.',
-  topic: 'Erschleichen von Leistungen und Untreue',
-  examNote: 'Prüfungsrelevant: Vermögensbetreuungspflicht, etwa bei der Verwaltung fremder Gelder.',
-  checks: [
-    obj({
-      id: 'obj-befugnis',
-      label: 'Befugnis, über fremdes Vermögen zu verfügen',
-      question: 'Hatte der Täter die Befugnis, über fremdes Vermögen zu verfügen?',
-      explanation:
-        'Die Befugnis muss durch Gesetz, behördlichen Auftrag oder Rechtsgeschäft eingeräumt sein. Sie ist Voraussetzung der Missbrauchsvariante.',
-      norm: '§ 266 Abs. 1 StGB',
-      group: 'untreue-form',
-    }),
-    obj({
-      id: 'obj-missbrauch',
-      label: 'Missbrauch der Befugnis',
-      question: 'Hat der Täter die Befugnis missbraucht?',
-      explanation: 'Missbrauch liegt vor, wenn der Täter die ihm eingeräumte Verfügungsmacht im Innenverhältnis überschreitet.',
-      norm: '§ 266 Abs. 1 StGB',
-      group: 'untreue-form',
-      requires: ['obj-befugnis'],
-    }),
-    obj({
-      id: 'obj-pflicht',
-      label: 'Vermögensbetreuungspflicht',
-      question: 'Oblag dem Täter eine Vermögensbetreuungspflicht?',
-      explanation:
-        'Die Pflicht, fremde Vermögensinteressen wahrzunehmen, ist Voraussetzung der Treuebruchsvariante.',
-      norm: '§ 266 Abs. 1 StGB',
-      group: 'untreue-form',
-    }),
-    obj({
-      id: 'obj-pflichtverletzung',
-      label: 'Verletzung der Vermögensbetreuungspflicht',
-      question: 'Hat der Täter die ihm obliegende Vermögensbetreuungspflicht verletzt?',
-      explanation: 'Die Pflichtverletzung ist die zweite Variante des § 266 Abs. 1 StGB.',
-      norm: '§ 266 Abs. 1 StGB',
-      group: 'untreue-form',
-      requires: ['obj-pflicht'],
-    }),
-    obj({
-      id: 'obj-nachteil',
-      label: 'Vermögensnachteil',
-      question: 'Ist dem Vermögen des Betreuten ein Nachteil zugefügt worden?',
-      explanation: 'Der Nachteil kann in einer Minderung oder einer konkreten Gefährdung liegen.',
-      norm: '§ 266 Abs. 1 StGB',
-    }),
-    vorsatz,
-  ],
-  groups: [
-    {
-      id: 'untreue-form',
-      label: 'Missbrauch der Befugnis oder Verletzung der Vermögensbetreuungspflicht',
-      note: 'Die beiden Begehungsformen sind getrennt zu prüfen: Missbrauch setzt eine Verfügungsbefugnis voraus, die Pflichtverletzung eine Vermögensbetreuungspflicht. Eine der beiden Alternativen muss vollständig vorliegen.',
-      paths: [
-        { ids: ['obj-befugnis', 'obj-missbrauch'] },
-        { ids: ['obj-pflicht', 'obj-pflichtverletzung'] },
-      ],
-    },
-  ],
-  negligence: {
-    available: false,
-    note: '§ 266 StGB ist ein Vorsatzdelikt.',
   },
   normTextSource: 'GESETZESFASSUNG',
 };
@@ -2144,7 +2068,6 @@ export const DELICTS: readonly DelictDefinition[] = [
   hehlerei,
   betrug,
   leistungserschleichung,
-  untreue,
   urkundenfaelschung,
   ausweispapierMissbrauch,
   sachbeschaedigung,

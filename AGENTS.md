@@ -242,13 +242,18 @@ Rules:
   `docs/fachpruefung-deliktsaufbau-korrekturen.md`,
   `docs/fachpruefung-deliktsaufbau-nachtrag.md`,
   `docs/fachpruefung-deliktsaufbau-phase-3.md`,
-  `docs/fachpruefung-deliktsaufbau-phase-4.md` und
-  `docs/fachpruefung-deliktsaufbau-gesamtabnahme.md` dokumentiert. Der
+  `docs/fachpruefung-deliktsaufbau-phase-4.md`,
+  `docs/fachpruefung-deliktsaufbau-gesamtabnahme.md` und
+  `docs/fachpruefung-deliktsaufbau-phase-6.md` dokumentiert. Der
   Phase-3-Bericht enthält einen falschen Abs.-3-Hinweis zu § 243 StGB; er trägt
   einen Korrekturhinweis, maßgeblich ist Phase 4. Die Gesamtabnahme (Phase 5)
-  listet in Abschnitt 14 offene Punkte: § 263/§ 265a/§ 266 StGB stehen im
+  listet in Abschnitt 14 offene Punkte: § 263/§ 265a StGB stehen im
   Katalog, die Bibel führt sie ausdrücklich nicht (Entscheidung des
   Auftraggebers); 29 der 32 Normen sind nur über eine dejure-Wiedergabe geprüft.
+  Phase 6 hat § 266 StGB auf Weisung aus dem interaktiven Katalog entfernt
+  (31 Delikte); § 263 und § 265a bleiben vollständig, das Themengebiet heißt
+  jetzt „Erschleichen von Leistungen“. Die Gesamtabnahme-Matrix in Phase 5
+  führt § 266 deshalb noch als Katalogdelikt – maßgeblich ist Phase 6.
 
 ## Testing notes
 

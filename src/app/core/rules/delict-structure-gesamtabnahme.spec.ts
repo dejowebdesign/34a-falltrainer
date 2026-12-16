@@ -156,17 +156,14 @@ describe('Deliktsaufbau – Gesamtabnahme (Ende-zu-Ende)', () => {
     expect(openResult()?.outcome).toBe('STRAFBAR');
   });
 
-  it('E08 unzulässige Kombination beider Begehungswege (§ 266 StGB)', () => {
-    service.selectDelict('untreue');
-    answerDelict('untreue', {
-      'obj-befugnis': 'NEIN',
-      'obj-missbrauch': 'JA',
-      'obj-pflicht': 'NEIN',
-      'obj-pflichtverletzung': 'NEIN',
+  it('E08 unzulässige Kombination: Merkmal ohne seine Voraussetzung (§ 252 StGB)', () => {
+    service.selectDelict('raeuberischer-diebstahl');
+    answerDelict('raeuberischer-diebstahl', {
+      'obj-vollendeter-diebstahl': 'NEIN',
+      'obj-noetigungsmittel': 'JA',
     });
 
     const assessment = openResult();
-    expect(assessment?.evaluation.objektiv.groups[0].status).toBe('NICHT_ERFUELLT');
     expect(assessment?.outcome).toBe('KEIN_TATBESTAND');
     expect(assessment?.notes.join(' ')).toContain('Widersprüchliche Angaben');
   });
@@ -518,8 +515,8 @@ describe('Deliktsaufbau – Gesamtabnahme (Ende-zu-Ende)', () => {
     expect(leistung.label).toContain('Automat');
   });
 
-  it('E32 Bestandsschutz: 32 Delikte, vier Rechtfertigungsgründe, zwei Entschuldigungsgründe', () => {
-    expect(DELICTS.length).toBe(32);
+  it('E32 Bestandsschutz: 31 Delikte, vier Rechtfertigungsgründe, zwei Entschuldigungsgründe', () => {
+    expect(DELICTS.length).toBe(31);
     expect(JUSTIFICATIONS.map((ground) => ground.id)).toEqual([
       'notwehr',
       'rechtfertigender-notstand',

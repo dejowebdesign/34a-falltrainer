@@ -66,8 +66,8 @@ function allChecks(delict: DelictDefinition): DelictCheck[] {
 }
 
 describe('Deliktsaufbau – Konsistenz des Deliktkatalogs', () => {
-  it('enthält 32 Delikte mit eindeutigen IDs', () => {
-    expect(DELICTS.length).toBe(32);
+  it('enthält 31 Delikte mit eindeutigen IDs', () => {
+    expect(DELICTS.length).toBe(31);
     expect(delictIds.size).toBe(DELICTS.length);
   });
 

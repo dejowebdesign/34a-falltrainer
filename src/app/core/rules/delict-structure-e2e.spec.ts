@@ -371,29 +371,6 @@ describe('Deliktsaufbau – Durchlauf über den Service', () => {
     expect(service.assessment()?.outcome).toBe('ENTSCHULDIGT');
   });
 
-  it('prüft die beiden Begehungsformen der Untreue getrennt', () => {
-    service.selectDelict('untreue');
-    answerAll('untreue', 'NEIN', {
-      'obj-befugnis': 'JA',
-      'obj-missbrauch': 'JA',
-      'obj-nachteil': 'JA',
-      'subj-vorsatz': 'JA',
-    });
-    expect(service.tatbestand()?.status).toBe('ERFUELLT');
-
-    service.answerTatbestand('obj-missbrauch', 'NEIN');
-    service.answerTatbestand('obj-befugnis', 'NEIN');
-    expect(service.tatbestand()?.status).toBe('NICHT_ERFUELLT');
-  });
-
-  it('stellt Widersprüche bei § 266 als solche dar', () => {
-    service.selectDelict('untreue');
-    answerAll('untreue', 'NEIN');
-    service.answerTatbestand('obj-befugnis', 'NEIN');
-    service.answerTatbestand('obj-missbrauch', 'JA');
-    expect(service.tatbestand()?.contradictions.length).toBeGreaterThan(0);
-  });
-
   it('stellt die Prüfung nach einem Wechsel des Delikts zurück', () => {
     service.selectDelict('diebstahl');
     answerAll('diebstahl', 'JA');

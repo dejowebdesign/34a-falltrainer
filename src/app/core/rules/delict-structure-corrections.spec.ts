@@ -230,46 +230,6 @@ describe('Deliktsaufbau – Korrekturen aus der Fachprüfung', () => {
     });
   });
 
-  describe('§ 266 StGB – getrennte Begehungsformen', () => {
-    const basis = {
-      ...allYes(delict('untreue')),
-      'obj-befugnis': 'NEIN',
-      'obj-missbrauch': 'NEIN',
-      'obj-pflicht': 'NEIN',
-      'obj-pflichtverletzung': 'NEIN',
-    } as Record<string, CheckAnswer>;
-
-    it('verlangt für den Missbrauch eine Verfügungsbefugnis (T10)', () => {
-      const result = assess('untreue', {
-        ...basis,
-        'obj-missbrauch': 'JA',
-        'obj-pflicht': 'JA',
-        'obj-pflichtverletzung': 'NEIN',
-      });
-
-      expect(result.evaluation.status).toBe('NICHT_ERFUELLT');
-    });
-
-    it('verlangt für den Treuebruch eine Vermögensbetreuungspflicht', () => {
-      const result = assess('untreue', {
-        ...basis,
-        'obj-pflichtverletzung': 'JA',
-      });
-
-      expect(result.evaluation.status).toBe('NICHT_ERFUELLT');
-    });
-
-    it('erkennt den Treuebruch auch ohne Missbrauch', () => {
-      const result = assess('untreue', {
-        ...basis,
-        'obj-pflicht': 'JA',
-        'obj-pflichtverletzung': 'JA',
-      });
-
-      expect(result.evaluation.status).toBe('ERFUELLT');
-    });
-  });
-
   describe('§ 20 StGB – unbekannte Voraussetzungen', () => {
     it('bleibt offen, wenn der biologische Befund unbekannt ist (T17)', () => {
       const result = assess('koerperverletzung', allYes(delict('koerperverletzung')), {
@@ -606,8 +566,8 @@ describe('Deliktsaufbau – Korrekturen aus der Fachprüfung', () => {
   });
 
   describe('Datenbestand', () => {
-    it('enthält weiterhin alle 32 Delikte', () => {
-      expect(DELICTS.length).toBe(32);
+    it('enthält weiterhin alle 31 Delikte', () => {
+      expect(DELICTS.length).toBe(31);
     });
 
     it('nutzt für § 323c den vollständigen amtlichen Titel', () => {
