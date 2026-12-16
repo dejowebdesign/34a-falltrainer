@@ -4,8 +4,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { CheckAnswer, CheckGroup, CheckStatus, DelictCheck } from '../../core/models';
 import { DelictStructureService } from '../../core/services/delict-structure.service';
 import { qualificationCheckIds } from '../../core/rules/delict-structure-engine';
+import { getDelict } from '../../core/data/delict-structure.data';
 import { answerFeedback } from '../../core/rules/delict-answer-feedback';
-import { DecisionNodeComponent } from './decision-node.component';
+import { DecisionNodeComponent, FactChoice } from './decision-node.component';
 
 interface CheckBlock {
   group: CheckGroup | null;
@@ -66,9 +67,9 @@ interface CheckBlock {
               @if (block.group; as group) {
                 <div
                   class="group"
-                  [class.group--ok]="!qualificationBlocked() && groupStatus(group.id) === 'ERFUELLT'"
-                  [class.group--no]="!qualificationBlocked() && groupStatus(group.id) === 'NICHT_ERFUELLT'"
-                  [class.group--blocked]="qualificationBlocked()"
+                  [class.group--ok]="!isBlockedGroup(group.id) && groupStatus(group.id) === 'ERFUELLT'"
+                  [class.group--no]="!isBlockedGroup(group.id) && groupStatus(group.id) === 'NICHT_ERFUELLT'"
+                  [class.group--blocked]="isBlockedGroup(group.id)"
                 >
                   <p class="group__label">{{ group.label }}</p>
                   <p class="group__note">{{ group.note }}</p>
@@ -84,7 +85,9 @@ interface CheckBlock {
                       [badge]="badgeFor(check)"
                       [blocked]="isBlockedQualification(check)"
                       [feedback]="feedbackFor(check)"
+                      [factChoice]="factChoiceFor(check.id)"
                       (answerChange)="answer(check.id, $event)"
+                      (factSelectionChange)="service.answerFacts(check.id, $event)"
                     />
                   }
                 </div>
@@ -98,7 +101,9 @@ interface CheckBlock {
                     [active]="activeCheckId() === check.id"
                     [badge]="badgeFor(check)"
                     [feedback]="feedbackFor(check)"
+                    [factChoice]="factChoiceFor(check.id)"
                     (answerChange)="answer(check.id, $event)"
+                    (factSelectionChange)="service.answerFacts(check.id, $event)"
                   />
                 }
               }
@@ -120,7 +125,9 @@ interface CheckBlock {
                 [badge]="badgeFor(check)"
                 [blocked]="isBlockedQualification(check)"
                 [feedback]="feedbackFor(check)"
+                [factChoice]="factChoiceFor(check.id)"
                 (answerChange)="answer(check.id, $event)"
+                (factSelectionChange)="service.answerFacts(check.id, $event)"
               />
             }
           </section>
@@ -502,10 +509,33 @@ export class DelictStageTatbestandComponent {
     () => new Set(this.service.tatbestand()?.objektiv.modifierCheckIds ?? []),
   );
 
-  /** Zusatzmerkmal, das ohne erfüllten Grundtatbestand nicht geprüft wird. */
+  /**
+   * Zusatzmerkmal, das ohne erfüllten Grundtatbestand nicht geprüft wird.
+   * Nur die Merkmale der Qualifikation selbst sind gesperrt – die Merkmale des
+   * Grunddelikts müssen beantwortbar bleiben, sonst wäre die Prüfung blockiert.
+   */
   isBlockedQualification(check: DelictCheck): boolean {
-    return this.qualificationBlocked() && !!check.group;
+    return this.blockedQualificationIds().has(check.id);
   }
+
+  /** Gruppe, deren Merkmale ohne erfüllten Grundtatbestand gesperrt sind. */
+  isBlockedGroup(groupId: string): boolean {
+    return this.blockedQualificationIds().has(groupId);
+  }
+
+  /**
+   * Nur die Zusatzmerkmale der Qualifikation selbst, nicht die Merkmale des
+   * Grunddelikts, die im selben Delikt mitgeführt werden.
+   */
+  private readonly blockedQualificationIds = computed(() => {
+    const delict = this.service.delict();
+    if (!delict || !this.qualificationBlocked()) return new Set<string>();
+    const base = getDelict(delict.baseDelictId ?? null);
+    const baseIds = new Set(
+      base ? [...base.checks.map((check) => check.id), ...(base.groups ?? []).map((group) => group.id)] : [],
+    );
+    return new Set([...qualificationCheckIds(delict)].filter((id) => !baseIds.has(id)));
+  });
 
   badgeFor(check: DelictCheck): string {
     if (this.isBlockedQualification(check)) return 'Nicht geprüft – Grundtatbestand fehlt';
@@ -607,6 +637,23 @@ export class DelictStageTatbestandComponent {
       openInStage: this.service.stageProgress().open,
       stageStatus: this.tatbestandStatus(),
     });
+  }
+
+  /**
+   * Tatsachenzuordnung des Falls für ein Merkmal. Der Lernende sieht alle
+   * Tatsachen des Falls; welche davon entscheidend sind, steht erst in der
+   * Falllösung.
+   */
+  factChoiceFor(checkId: string): FactChoice | null {
+    const definition = this.service.caseDefinition();
+    if (!definition) return null;
+    const link = definition.factLinks.find((entry) => entry.checkId === checkId);
+    if (!link) return null;
+    return {
+      facts: definition.facts,
+      relevantIds: link.factIds,
+      selected: this.service.factAnswers()[checkId] ?? [],
+    };
   }
 
   answer(checkId: string, answer: CheckAnswer): void {

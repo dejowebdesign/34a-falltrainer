@@ -5,6 +5,17 @@
 > Deployment; `main` bleibt unverändert. Dokumentation und Historie bleiben
 > erhalten – dieser Bericht ergänzt die früheren Berichte, er ersetzt sie nicht.
 
+> **Korrekturhinweis (Phase 9, 16.12.2026):** Zwei Aussagen dieses Berichts sind
+> überholt. (1) „Gesperrte Antwortknöpfe bei nicht prüfbaren Merkmalen“ galt
+> breiter als beabsichtigt: `isBlockedQualification()` sperrte jedes Merkmal mit
+> Gruppe, also auch die Grundmerkmale von Qualifikationen wie § 224 StGB – der
+> Grundtatbestand war damit nicht beantwortbar und die Prüfung lief in eine
+> Sackgasse. Seit Phase 9 sind nur die Zusatzmerkmale der Qualifikation gesperrt.
+> (2) Die Seite besteht nicht mehr nur aus Katalogprüfung: Die Fallarbeit ergänzt
+> drei Niveaus mit Sachverhalt, Tatsachenzuordnung und Fallakte, ohne Normen,
+> Merkmale oder Ergebnislogik zu ändern. Maßgeblich ist
+> `docs/fallarbeit-deliktsaufbau-phase-9.md`.
+
 ## 1. Auftrag
 
 Der interaktive Deliktsaufbau war fachlich fertig (Phase 7), aber didaktisch

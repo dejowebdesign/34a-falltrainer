@@ -261,7 +261,11 @@ Rules:
   `delict-protocol.component.ts` auf der Ergebnisseite. Es zeigt nur, was der
   Lernende geantwortet hat, und wird nicht zur Rechtsbewertung umgedeutet.
 - **Nicht prüfbare Zusatzmerkmale** (Grundtatbestand nicht erfüllt) haben
-  gesperrte Antwortknöpfe; die Erklärung bleibt beim Knoten-Badge.
+  gesperrte Antwortknöpfe; die Erklärung bleibt beim Knoten-Badge. Gesperrt werden
+  **nur** die Merkmale und Gruppen der Qualifikation selbst
+  (`qualificationCheckIds` abzüglich der Merkmale des Grunddelikts) – nie die
+  mitgeführten Grundmerkmale, sonst ist der Grundtatbestand nicht beantwortbar
+  (Fehler aus Phase 8, behoben in Phase 9).
 - `selectJustification` / `selectExcuse` sind idempotent: Erneutes Wählen
   desselben Grundes löscht keine Antworten, ein Wechsel schon.
 - Der Kopfbereich ist im Durchlauf kompakt (`.hero--compact`, Einleitung nur auf
@@ -309,6 +313,36 @@ Rules:
   Phase 8 (`docs/lernfuehrung-deliktsaufbau-phase-8.md`) hat die Lernführung
   umgesetzt (Rückmeldung je Antwort, Stufenzähler, Glossar, Protokoll, kompakter
   Kopfbereich), ohne Normen, Merkmale oder Ergebnislogik zu ändern.
+
+### Fallarbeit (Phase 9)
+
+- Ein Fall (`core/models/delict-case.model.ts`, `core/data/delict-cases.data.ts`)
+  beschreibt Sachverhalt, Tatsachen, erwartete Delikte und Musterlösungen. Er
+  läuft durch **dieselben drei Stufen** wie der Katalog – nie eine vierte Stufe.
+- Drei Niveaus: 1 gibt den Straftatbestand vor (`givenDelict`), 2 lässt ihn im
+  Katalog suchen, 3 enthält mehrere Taten. `startCase()` setzt das Delikt nur auf
+  Niveau 1; auf 2/3 bleibt die Deliktauswahl offen.
+- Die Musterlösung ist **Daten**: `DelictCaseSolution` nennt Antworten je Stufe
+  und `expectedOutcome`. `delict-cases.data.spec.ts` wertet sie mit
+  `assessDelict` aus; ein neuer Fall ist erst gültig, wenn dieser Test das
+  dokumentierte Ergebnis bestätigt.
+- Der Fallkopf (`delict-case-banner.component.ts`) verrät weder Delikt noch
+  entscheidende Tatsachen. Die Falllösung (`delict-case-solution.component.ts`)
+  erscheint ausschließlich auf der Ergebnisseite.
+- Ein abweichend gewähltes Delikt bleibt vollständig prüfbar; die Lösung nennt
+  das erwartete Delikt und stellt klar, dass die eigene Prüfung gültig bleibt.
+  Kein Wort von „falsch“.
+- Tatsachenzuordnung (`delict-fact-choice.component.ts`, `answerFacts()`): Der
+  Lernende sieht **alle** Tatsachen des Falls und wählt die tragenden aus. Die
+  Auflösung (entscheidend / nicht entscheidend) erscheint erst nach der Antwort
+  des Merkmals. Die Zuordnung fließt bewusst nicht in die Bewertung ein.
+- Fallakte: `recordCaseOutcome()` trägt das Ergebnis beim Öffnen der
+  Ergebnisseite ein (idempotent je Delikt), `caseOpenDelicts()` nennt die offenen
+  Taten, `nextCaseDelict()` öffnet die nächste. `leaveCase()` verlässt den Fall.
+- `StoredRun.caseId` wird mitgespeichert; `restore()` lädt den Fall auch ohne
+  gewähltes Delikt. Die Fallakte wird nur für Delikte des aktiven Falls übernommen.
+- Der freie Katalog bleibt vollständig erhalten: Ohne Fall zeigt die Seite
+  Fallliste **und** Katalog, mit Fall nur den Katalog (plus Fallkopf).
 
 ## Testing notes
 

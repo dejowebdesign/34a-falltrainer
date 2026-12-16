@@ -1,7 +1,15 @@
 import { Component, computed, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { CheckAnswer, CheckStatus, DelictCheck } from '../../core/models';
+import { CheckAnswer, CheckStatus, DelictCaseFact, DelictCheck } from '../../core/models';
 import { AnswerFeedback } from '../../core/rules/delict-answer-feedback';
+import { DelictFactChoiceComponent } from './delict-fact-choice.component';
+
+/** Tatsachenzuordnung eines Merkmals im Fall (nur in der Fallarbeit belegt). */
+export interface FactChoice {
+  facts: readonly DelictCaseFact[];
+  relevantIds: readonly string[];
+  selected: readonly string[];
+}
 
 interface AnswerOption {
   value: CheckAnswer;
@@ -17,7 +25,7 @@ interface AnswerOption {
  */
 @Component({
   selector: 'app-decision-node',
-  imports: [MatIconModule],
+  imports: [MatIconModule, DelictFactChoiceComponent],
   template: `
     <article
       class="node"
@@ -73,6 +81,17 @@ interface AnswerOption {
           <mat-icon aria-hidden="true">{{ feedbackIcon() }}</mat-icon>
           <span>{{ entry.text }}</span>
         </p>
+      }
+
+      @if (factChoice(); as choice) {
+        <app-delict-fact-choice
+          [facts]="choice.facts"
+          [relevantIds]="choice.relevantIds"
+          [selected]="choice.selected"
+          [evaluated]="!!answer()"
+          [disabled]="blocked()"
+          (selectionChange)="factSelectionChange.emit($event)"
+        />
       }
     </article>
   `,
@@ -327,6 +346,9 @@ export class DecisionNodeComponent {
 
   /** Folge der gewählten Antwort, berechnet aus der bestehenden Auswertung. */
   readonly feedback = input<AnswerFeedback | null>(null);
+  /** Zuordnung der Fall-Tatsachen zu diesem Merkmal. */
+  readonly factChoice = input<FactChoice | null>(null);
+  readonly factSelectionChange = output<string[]>();
 
   readonly answerChange = output<CheckAnswer>();
 

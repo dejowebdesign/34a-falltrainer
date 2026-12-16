@@ -6,6 +6,9 @@ import { DelictStructureService } from '../../core/services/delict-structure.ser
 import { DelictPickerComponent } from './delict-picker.component';
 import { DelictGlossaryComponent } from './delict-glossary.component';
 import { DelictProtocolComponent } from './delict-protocol.component';
+import { DelictCaseListComponent } from './delict-case-list.component';
+import { DelictCaseBannerComponent } from './delict-case-banner.component';
+import { DelictCaseSolutionComponent } from './delict-case-solution.component';
 import { DelictStageTatbestandComponent } from './delict-stage-tatbestand.component';
 import { DelictStageRechtswidrigkeitComponent } from './delict-stage-rechtswidrigkeit.component';
 import { DelictStageSchuldComponent } from './delict-stage-schuld.component';
@@ -34,6 +37,9 @@ interface ResultRow {
     DelictStageSchuldComponent,
     DelictGlossaryComponent,
     DelictProtocolComponent,
+    DelictCaseListComponent,
+    DelictCaseBannerComponent,
+    DelictCaseSolutionComponent,
   ],
   template: `
     <div class="ft-container ft-page delikt-page">
@@ -100,7 +106,14 @@ interface ResultRow {
         </div>
       </header>
 
+      @if (service.caseDefinition()) {
+        <app-delict-case-banner />
+      }
+
       @if (!service.delict()) {
+        @if (!service.caseDefinition()) {
+          <app-delict-case-list />
+        }
         <app-delict-picker />
       } @else {
         <div class="workbench">
@@ -197,6 +210,10 @@ interface ResultRow {
                         <p>{{ note }}</p>
                       }
                     </div>
+                  }
+
+                  @if (service.caseDefinition()) {
+                    <app-delict-case-solution />
                   }
 
                   <p class="disclaimer">

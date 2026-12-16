@@ -1,13 +1,16 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
+  AssessmentOutcome,
   CheckAnswer,
   CheckStatus,
   DelictAssessment,
+  DelictCase,
   DelictDefinition,
   DelictEvaluation,
   DelictStage,
   JustificationEvaluation,
 } from '../models';
+import { caseSolutionFor, getDelictCase } from '../data/delict-cases.data';
 import {
   DELICTS,
   GUILT_CHECKS,
@@ -25,8 +28,17 @@ import {
   progressFor,
 } from '../rules/delict-structure-engine';
 
+/** Ergebnis eines im Fall geprüften Delikts (Fallakte). */
+export interface CaseOutcome {
+  delictId: string;
+  outcome: AssessmentOutcome;
+}
+
 interface StoredRun {
   stage: DelictStage;
+  caseId: string | null;
+  factAnswers: Record<string, string[]>;
+  caseOutcomes: CaseOutcome[];
   delictId: string | null;
   tatbestandAnswers: Record<string, CheckAnswer>;
   wrongfulnessAnswers: Record<string, CheckAnswer>;
@@ -78,6 +90,37 @@ export class DelictStructureService {
   readonly excuseId = signal<string | null>(null);
   readonly excuseChosen = signal(false);
   readonly excuseAnswers = signal<AnswerMap>({});
+
+  /** Gewählter Fall der Fallarbeit (Niveau 1–3). */
+  readonly caseId = signal<string | null>(null);
+  /** Zuordnung der Tatsachen je Merkmal (Check-ID → Tatsachen-IDs). */
+  readonly factAnswers = signal<Record<string, string[]>>({});
+  /** Bereits geprüfte Delikte des Falls mit ihrem Ergebnis. */
+  readonly caseOutcomes = signal<CaseOutcome[]>([]);
+
+  readonly caseDefinition = computed<DelictCase | undefined>(() => getDelictCase(this.caseId()));
+
+  /** Musterlösung des Falls für das aktuell geprüfte Delikt. */
+  readonly caseSolution = computed(() => {
+    const definition = this.caseDefinition();
+    return definition ? caseSolutionFor(definition, this.delictId()) : undefined;
+  });
+
+  /** Prüft der Lernende das im Fall erwartete Delikt? */
+  readonly caseDelictMatches = computed(() => {
+    const definition = this.caseDefinition();
+    const id = this.delictId();
+    return !!definition && !!id && definition.delictIds.includes(id);
+  });
+
+  /** Noch nicht geprüfte Delikte des Falls. */
+  readonly caseOpenDelicts = computed(() => {
+    const definition = this.caseDefinition();
+    if (!definition) return [];
+    return definition.delictIds.filter(
+      (id) => !this.caseOutcomes().some((entry) => entry.delictId === id),
+    );
+  });
 
   readonly delict = computed(() => getDelict(this.delictId()));
 
@@ -268,6 +311,58 @@ export class DelictStructureService {
     this.restore();
   }
 
+  /**
+   * Startet einen Fall. Auf Niveau 1 ist der Straftatbestand vorgegeben; auf
+   * Niveau 2 und 3 bleibt die Auswahl offen, damit der Lernende ihn selbst
+   * findet.
+   */
+  startCase(id: string): void {
+    const definition = getDelictCase(id);
+    if (!definition) return;
+    this.caseId.set(definition.id);
+    this.caseOutcomes.set([]);
+    this.resetAnswers();
+    if (definition.givenDelict && definition.delictIds.length === 1) {
+      this.selectDelict(definition.delictIds[0]);
+      return;
+    }
+    this.delictId.set(null);
+    this.stage.set('AUSWAHL');
+    this.persist();
+  }
+
+  /** Verlässt die Fallarbeit und kehrt zum Katalog zurück. */
+  leaveCase(): void {
+    this.caseId.set(null);
+    this.caseOutcomes.set([]);
+    this.changeDelict();
+  }
+
+  /** Ordnet einem Merkmal die ausgewählten Tatsachen zu. */
+  answerFacts(checkId: string, factIds: string[]): void {
+    this.factAnswers.update((answers) => ({ ...answers, [checkId]: [...factIds] }));
+    this.persist();
+  }
+
+  /** Nächste noch offene Tat des Falls prüfen. */
+  nextCaseDelict(): void {
+    if (!this.caseDefinition()) return;
+    this.delictId.set(null);
+    this.resetAnswers();
+    this.stage.set('AUSWAHL');
+    this.persist();
+  }
+
+  /** Ergebnis des geprüften Delikts in der Fallakte festhalten. */
+  private recordCaseOutcome(): void {
+    const definition = this.caseDefinition();
+    const id = this.delictId();
+    const outcome = this.assessment()?.outcome;
+    if (!definition || !id || !outcome) return;
+    if (this.caseOutcomes().some((entry) => entry.delictId === id)) return;
+    this.caseOutcomes.update((entries) => [...entries, { delictId: id, outcome }]);
+  }
+
   selectDelict(id: string): void {
     if (!getDelict(id)) return;
     this.delictId.set(id);
@@ -349,6 +444,7 @@ export class DelictStructureService {
     }
     if (stage === 'ERGEBNIS' && this.canOpenResult()) {
       this.stage.set(stage);
+      this.recordCaseOutcome();
       this.persist();
     }
   }
@@ -391,6 +487,7 @@ export class DelictStructureService {
   }
 
   private resetAnswers(): void {
+    this.factAnswers.set({});
     this.tatbestandAnswers.set({});
     this.wrongfulnessAnswers.set({});
     this.justificationId.set(null);
@@ -420,6 +517,9 @@ export class DelictStructureService {
   private persist(): void {
     const data: StoredRun = {
       stage: this.stage(),
+      caseId: this.caseId(),
+      factAnswers: { ...this.factAnswers() },
+      caseOutcomes: [...this.caseOutcomes()],
       delictId: this.delictId(),
       tatbestandAnswers: { ...this.tatbestandAnswers() },
       wrongfulnessAnswers: { ...this.wrongfulnessAnswers() },
@@ -448,9 +548,24 @@ export class DelictStructureService {
     if (!raw) return;
     try {
       const data = JSON.parse(raw) as Partial<StoredRun>;
+      const definition = getDelictCase(data.caseId ?? null);
       const delict = getDelict(data.delictId ?? null);
-      if (!delict) return;
+      if (definition) {
+        this.caseId.set(definition.id);
+        this.caseOutcomes.set(
+          (data.caseOutcomes ?? []).filter((entry) => definition.delictIds.includes(entry.delictId)),
+        );
+      }
+      // Ein Fall ohne gewähltes Delikt (Niveau 2/3) bleibt in der Auswahl erhalten.
+      if (!delict) {
+        if (definition) {
+          this.factAnswers.set(data.factAnswers ?? {});
+          this.stage.set('AUSWAHL');
+        }
+        return;
+      }
       this.delictId.set(delict.id);
+      this.factAnswers.set(data.factAnswers ?? {});
       this.tatbestandAnswers.set(data.tatbestandAnswers ?? {});
       this.wrongfulnessAnswers.set(data.wrongfulnessAnswers ?? {});
       this.justificationId.set(data.justificationId ?? null);

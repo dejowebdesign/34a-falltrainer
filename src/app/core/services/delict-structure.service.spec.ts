@@ -204,6 +204,84 @@ describe('DelictStructureService', () => {
     expect(protocol[1].entries[0].answer).toBe('JA');
   });
 
+
+  it('startet auf Niveau 1 mit vorgegebenem Delikt und auf Niveau 2 ohne', () => {
+    service.startCase('fall-markt-diebstahl');
+    expect(service.caseDefinition()?.id).toBe('fall-markt-diebstahl');
+    expect(service.delictId()).toBe('diebstahl');
+    expect(service.stage()).toBe('TATBESTAND');
+
+    service.startCase('fall-attest-faelschung');
+    expect(service.caseDefinition()?.id).toBe('fall-attest-faelschung');
+    expect(service.delictId()).toBeNull();
+    expect(service.stage()).toBe('AUSWAHL');
+  });
+
+  it('ignoriert unbekannte Fälle', () => {
+    service.startCase('gibt-es-nicht');
+    expect(service.caseDefinition()).toBeUndefined();
+    expect(service.stage()).toBe('AUSWAHL');
+  });
+
+  it('merkt sich die Zuordnung der Tatsachen je Merkmal', () => {
+    service.startCase('fall-markt-diebstahl');
+    service.answerFacts('obj-wegnahme', ['f3']);
+
+    expect(service.factAnswers()['obj-wegnahme']).toEqual(['f3']);
+
+    // Ein Deliktwechsel im Fall setzt die Zuordnung zurück.
+    service.changeDelict();
+    expect(service.factAnswers()).toEqual({});
+  });
+
+  it('erkennt das erwartete Delikt des Falls', () => {
+    service.startCase('fall-attest-faelschung');
+    service.selectDelict('betrug');
+    expect(service.caseDelictMatches()).toBe(false);
+
+    service.changeDelict();
+    service.selectDelict('urkundenfaelschung');
+    expect(service.caseDelictMatches()).toBe(true);
+    expect(service.caseSolution()?.expectedOutcome).toBe('STRAFBAR');
+  });
+
+  it('führt bei mehreren Taten eine Fallakte und öffnet die nächste Tat', () => {
+    service.startCase('fall-disko-flasche');
+    expect(service.caseOpenDelicts()).toEqual(['gefaehrliche-koerperverletzung', 'diebstahl']);
+
+    service.selectDelict('gefaehrliche-koerperverletzung');
+    answerAllTatbestand('gefaehrliche-koerperverletzung');
+    service.selectJustification(null);
+    service.goToStage('SCHULD');
+    for (const check of ['guilt-19', 'guilt-20-biologisch', 'guilt-20-psychologisch', 'guilt-21']) {
+      service.answerGuilt(check, 'NEIN');
+    }
+    service.selectExcuse(null);
+    service.goToStage('ERGEBNIS');
+
+    expect(service.caseOutcomes()).toEqual([
+      { delictId: 'gefaehrliche-koerperverletzung', outcome: 'STRAFBAR' },
+    ]);
+    expect(service.caseOpenDelicts()).toEqual(['diebstahl']);
+
+    service.nextCaseDelict();
+    expect(service.stage()).toBe('AUSWAHL');
+    expect(service.delictId()).toBeNull();
+    expect(service.caseDefinition()?.id).toBe('fall-disko-flasche');
+    expect(service.caseOutcomes().length).toBe(1);
+  });
+
+  it('verlässt den Fall und kehrt zum Katalog zurück', () => {
+    service.startCase('fall-hausverbot');
+    service.selectDelict('hausfriedensbruch');
+    service.leaveCase();
+
+    expect(service.caseDefinition()).toBeUndefined();
+    expect(service.delictId()).toBeNull();
+    expect(service.stage()).toBe('AUSWAHL');
+    expect(service.caseOutcomes()).toEqual([]);
+  });
+
   it('blendet § 193 StGB außerhalb der Beleidigung aus', () => {
     service.selectDelict('koerperverletzung');
     expect(service.availableJustifications().map((ground) => ground.id)).not.toContain(
