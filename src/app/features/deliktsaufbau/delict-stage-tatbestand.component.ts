@@ -150,7 +150,8 @@ interface CheckBlock {
         } @else {
           <p class="verdict verdict--open">
             <mat-icon aria-hidden="true">help_outline</mat-icon>
-            Die Prüfung ist noch offen: Beantworten Sie die verbleibenden Merkmale.
+            Die Prüfung ist noch offen: Mindestens ein Merkmal ist unbeantwortet oder als
+            „nicht bekannt“ beantwortet. Das Ergebnis weist die Prüfung dann als offen aus.
           </p>
         }
 

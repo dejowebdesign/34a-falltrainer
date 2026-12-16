@@ -133,11 +133,20 @@ export class DelictStructureService {
       this.justification()?.status !== 'OFFEN',
   );
 
+  /**
+   * Ergebnis ist auch dann einsehbar, wenn eine Stufe offen bleibt: „Nicht
+   * bekannt“ ist eine zulässige Antwort, und der offene Sachverhalt muss als
+   * offenes Ergebnis dargestellt werden statt die Prüfung zu blockieren.
+   * Vor der ersten Antwort bleibt der Weg zum Ergebnis verschlossen.
+   */
   readonly canOpenResult = computed(
     () =>
       this.tatbestand()?.status === 'NICHT_ERFUELLT' ||
+      (Object.keys(this.tatbestandAnswers()).length > 0 && this.tatbestand()?.status === 'OFFEN') ||
       this.wrongfulnessDenied() ||
+      this.wrongfulnessOpen() ||
       this.justified() ||
+      this.justification()?.status === 'OFFEN' ||
       (this.canOpenSchuld() &&
         (this.assessment()?.guilt?.incapable === true || this.excuseChosen())),
   );

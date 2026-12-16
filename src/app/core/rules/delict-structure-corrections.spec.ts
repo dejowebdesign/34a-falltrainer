@@ -131,13 +131,24 @@ describe('Deliktsaufbau – Korrekturen aus der Fachprüfung', () => {
       expect(nr7TrotzGeringwertigkeit.evaluation.status).toBe('ERFUELLT');
     });
 
-    it('behandelt Abs. 2 nicht als Pflichtmerkmal', () => {
-      const result = assess('diebstahl-243', {
+    it('behandelt Abs. 2 nicht als Pflichtmerkmal des Grundtatbestands', () => {
+      // Geklärt: Nr. 1 greift, keine geringwertige Sache.
+      const geklaert = assess('diebstahl-243', {
+        ...allYes(delict('diebstahl')),
+        ...regelbeispiele('rb-243-einbruch'),
+        'rb-243-nicht-geringwertig': 'JA',
+      });
+      expect(geklaert.evaluation.status).toBe('ERFUELLT');
+
+      // Ungeklärt: Ein offenes Ausschlussmerkmal ist keine Verneinung, hält die
+      // Prüfung des Regelbeispiels aber offen und wird nicht als Fehler geführt.
+      const offen = assess('diebstahl-243', {
         ...allYes(delict('diebstahl')),
         ...regelbeispiele('rb-243-einbruch'),
       });
-
-      expect(result.evaluation.status).toBe('ERFUELLT');
+      expect(offen.evaluation.status).toBe('OFFEN');
+      expect(offen.evaluation.objektiv.failedCheckIds).not.toContain('rb-243-nicht-geringwertig');
+      expect(offen.base?.status).toBe('ERFUELLT');
     });
 
     it('meldet bei fehlendem Regelbeispiel den Grundtatbestand (T2)', () => {

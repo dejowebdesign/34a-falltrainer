@@ -157,7 +157,7 @@ import { DecisionNodeComponent } from './decision-node.component';
           <mat-icon aria-hidden="true">arrow_back</mat-icon>
           Zurück zu Stufe 1
         </button>
-        @if (service.justified() || service.wrongfulnessDenied()) {
+        @if (service.canOpenResult()) {
           <button mat-flat-button color="primary" type="button" (click)="service.goToStage('ERGEBNIS')">
             Ergebnis ansehen
             <mat-icon aria-hidden="true">flag</mat-icon>

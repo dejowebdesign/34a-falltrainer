@@ -231,7 +231,8 @@ const diebstahl243: DelictDefinition = {
     obj({
       id: 'rb-243-nicht-geringwertig',
       label: 'Keine geringwertige Sache (nur Nr. 1 bis 6)',
-      question: 'Bezieht sich die Tat auf mehr als eine geringwertige Sache?',
+      question:
+        'Bezieht sich die Tat auf eine Sache, die nicht geringwertig ist (Wert über der Geringwertigkeitsgrenze)?',
       explanation:
         'Nach § 243 Abs. 2 StGB ist ein besonders schwerer Fall in den Fällen des Absatzes 1 Satz 2 Nr. 1 bis 6 ausgeschlossen, wenn sich die Tat auf eine geringwertige Sache bezieht. Für Nr. 7 gilt der Ausschluss nicht.',
       norm: '§ 243 Abs. 2 StGB',
@@ -1494,7 +1495,7 @@ const beguenstigung: DelictDefinition = {
   examNote:
     'Prüfungsrelevant: Abgrenzung zur Strafvereitelung (§ 258 StGB) und zur Hehlerei. Wer an der Vortat beteiligt ist, bleibt nach § 257 Abs. 3 StGB straflos.',
   hints: [
-    'Die Begrenzung des Strafrahmens auf die für die Vortat angedrohte Strafe und die Straflosigkeit bei Begünstigung eines Angehörigen sind nicht gesondert abgebildet. Der Wortlaut des § 257 StGB ist in der Knowledge Base nicht enthalten; die Merkmale folgen der geltenden Gesetzesfassung.',
+    'Absatz 2 begrenzt die Strafe auf die für die Vortat angedrohte Strafe; Absatz 4 regelt die Verfolgung als Antragsdelikt, wenn auch die Vortat nur auf Antrag verfolgt werden könnte. Beides ist nicht als eigenes Prüfmerkmal abgebildet. Der Wortlaut des § 257 StGB ist in der Knowledge Base nicht enthalten; die Merkmale folgen der geltenden Gesetzesfassung.',
   ],
   checks: [
     obj({
@@ -1665,7 +1666,7 @@ const leistungserschleichung: DelictDefinition = {
   checks: [
     obj({
       id: 'obj-leistung',
-      label: 'Leistung nach § 265a Abs. 1 StGB',
+      label: 'Leistung nach dem Katalog des § 265a Abs. 1 StGB (Automat, Telekommunikationsnetz, Beförderung, Zutritt)',
       question: 'Handelt es sich um die Leistung eines Automaten, die Leistung eines öffentlichen Zwecken dienenden Telekommunikationsnetzes, die Beförderung durch ein Verkehrsmittel oder den Zutritt zu einer Veranstaltung oder Einrichtung?',
       explanation: 'Der Katalog des § 265a Abs. 1 StGB ist abschließend.',
       norm: '§ 265a Abs. 1 StGB',

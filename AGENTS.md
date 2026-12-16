@@ -205,6 +205,9 @@ Rules:
 - `optional: true` kennzeichnet Zusatzmerkmale, die die Prüfung nicht scheitern
   lassen (§ 226 Abs. 2 StGB). `onlyForDelicts` begrenzt Merkmale auf Delikte
   (§ 228 Satz 1 StGB nur bei Körperverletzungen).
+- `excludedBy` ist eine **Voraussetzung** der Alternative, kein reiner Filter:
+  „Nein“ schließt die Alternative aus, „Nicht bekannt“ hält sie offen
+  (§ 243 Abs. 2 StGB). Es erscheint nie in `failedCheckIds`.
 - § 20 StGB nur mit biologischem Befund **und** aufgehobener Einsichts- oder
   Steuerungsfähigkeit; § 21 StGB lässt die Schuld bestehen (Strafmilderung).
   § 33/§ 35 StGB sind Entschuldigungsgründe, nicht Rechtfertigungsgründe;
@@ -213,6 +216,11 @@ Rules:
 - Änderungen in Stufe I setzen die Stufen II/III **nur** zurück, wenn sich das
   Ergebnis des Tatbestands ändert (`resetDependentStages`); das Ergebnis ist
   ausschließlich abgeleitet. Der Durchlauf wird in `sessionStorage` gesichert.
+- „Nicht bekannt“ ist eine zulässige Antwort und darf nie in eine Sackgasse
+  führen: `canOpenResult` erlaubt das Ergebnis auch bei offenem Tatbestand,
+  offener Rechtswidrigkeit und offenem Rechtfertigungsgrund. Ein offener
+  Grundtatbestand ist **nicht** „nicht erfüllt“ – Begründung und Überschrift
+  müssen ihn als offen bezeichnen.
 - Einverständnis, das den Tatbestand ausschließt (§ 123, § 242, § 303), wird
   nicht zusätzlich als Rechtfertigungsgrund angeboten (`appliesToDelicts`).
 - Design-Tokens `--delikt-*` stehen in `src/styles.css`. Textfarben auf Karten
@@ -226,15 +234,21 @@ Rules:
   `core/rules/delict-structure-243-244-250.spec.ts` (Rechtsprüfung der
   §§ 243/244/250 StGB inkl. der sieben § 243-Konstellationen),
   `core/rules/delict-structure-e2e.spec.ts` (Durchlauf über den Service),
+  `core/rules/delict-structure-gesamtabnahme.spec.ts` (Gesamtfachabnahme,
+  Fälle E01–E33),
   `core/services/delict-structure.service.spec.ts`,
   `features/deliktsaufbau/deliktsaufbau.component.spec.ts`.
 - Fachprüfung und Korrekturen sind in `docs/fachpruefung-deliktsaufbau.md`,
   `docs/fachpruefung-deliktsaufbau-korrekturen.md`,
   `docs/fachpruefung-deliktsaufbau-nachtrag.md`,
-  `docs/fachpruefung-deliktsaufbau-phase-3.md` und
-  `docs/fachpruefung-deliktsaufbau-phase-4.md` dokumentiert. Der Phase-3-Bericht
-  enthält einen falschen Abs.-3-Hinweis zu § 243 StGB; er trägt einen
-  Korrekturhinweis, maßgeblich ist Phase 4.
+  `docs/fachpruefung-deliktsaufbau-phase-3.md`,
+  `docs/fachpruefung-deliktsaufbau-phase-4.md` und
+  `docs/fachpruefung-deliktsaufbau-gesamtabnahme.md` dokumentiert. Der
+  Phase-3-Bericht enthält einen falschen Abs.-3-Hinweis zu § 243 StGB; er trägt
+  einen Korrekturhinweis, maßgeblich ist Phase 4. Die Gesamtabnahme (Phase 5)
+  listet in Abschnitt 14 offene Punkte: § 263/§ 265a/§ 266 StGB stehen im
+  Katalog, die Bibel führt sie ausdrücklich nicht (Entscheidung des
+  Auftraggebers); 29 der 32 Normen sind nur über eine dejure-Wiedergabe geprüft.
 
 ## Testing notes
 

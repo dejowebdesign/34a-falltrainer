@@ -35,15 +35,20 @@ function combineStatus(a: CheckStatus, b: CheckStatus): CheckStatus {
   return 'ERFUELLT';
 }
 
-/** Wertet eine UND-Alternative aus (alle Merkmale müssen bejaht sein). */
+/**
+ * Wertet eine UND-Alternative aus (alle Merkmale müssen bejaht sein).
+ *
+ * `excludedBy`-Merkmale sind Voraussetzungen der Alternative (z. B. „keine
+ * geringwertige Sache" für die Regelbeispiele des § 243 Abs. 1 Nr. 1 bis 6):
+ * Ein „Nein" schließt die Alternative aus, ein unbekannter Wert hält sie offen.
+ */
 function evaluatePath(
   ids: readonly string[],
   excludedBy: readonly string[] | undefined,
   answers: AnswerMap,
 ): CheckStatus {
-  if ((excludedBy ?? []).some((id) => answers[id] === 'NEIN')) return 'NICHT_ERFUELLT';
   let open = false;
-  for (const id of ids) {
+  for (const id of [...ids, ...(excludedBy ?? [])]) {
     const answer = answers[id];
     if (answer === 'NEIN') return 'NICHT_ERFUELLT';
     if (answer !== 'JA') open = true;
@@ -491,11 +496,15 @@ export function assessDelict(
           ? `Der Tatbestand ist nicht erfüllt, weil folgende Voraussetzungen verneint wurden: ${failed.join(', ')}.`
           : 'Der Tatbestand ist nach den ausgewählten Merkmalen nicht erfüllt.',
       );
-      if (base && base.status !== 'ERFUELLT') {
+      if (base?.status === 'NICHT_ERFUELLT') {
         reasons.push(
           `Auch der Grundtatbestand (${base.delict.label}, ${base.delict.paragraph}) ist nach den Angaben nicht erfüllt.`,
         );
         reasons.push(blockedQualificationReason(delict, base));
+      } else if (base?.status === 'OFFEN') {
+        reasons.push(
+          `Der Grundtatbestand (${base.delict.label}, ${base.delict.paragraph}) ist nach den Angaben noch nicht geklärt. ${delict.paragraph} wird erst geprüft, wenn feststeht, ob der Grundtatbestand erfüllt ist.`,
+        );
       }
       if (delict.negligence.available && delict.negligence.norm) {
         notes.push(
@@ -612,7 +621,7 @@ export function assessDelict(
     guilt,
     guiltReached,
     outcome,
-    headline: headlineFor(outcome, delict),
+    headline: headlineFor(outcome, delict, base?.status),
     reasons,
     notes,
   };
@@ -633,10 +642,14 @@ function blockedQualificationReason(delict: DelictDefinition, base: DelictEvalua
   return `${delict.paragraph} setzt einen erfüllten ${grunddelikt} voraus und wird ohne ihn nicht geprüft.`;
 }
 
-export function headlineFor(outcome: AssessmentOutcome, delict: DelictDefinition): string {
+export function headlineFor(
+  outcome: AssessmentOutcome,
+  delict: DelictDefinition,
+  baseStatus?: CheckStatus,
+): string {
   const headlines: Record<AssessmentOutcome, string> = {
     STRAFBAR: `Strafbarkeit nach ${delict.paragraph} grundsätzlich gegeben`,
-    KEIN_TATBESTAND: missingTatbestandHeadline(delict),
+    KEIN_TATBESTAND: missingTatbestandHeadline(delict, baseStatus),
     GRUNDTATBESTAND:
       delict.kind === 'REGELBEISPIEL'
         ? `Grundtatbestand erfüllt – kein besonders schwerer Fall nach ${delict.paragraph}`
@@ -652,9 +665,20 @@ export function headlineFor(outcome: AssessmentOutcome, delict: DelictDefinition
   return headlines[outcome];
 }
 
-/** Überschrift, wenn der Tatbestand fehlt – Regelbeispiele nennen den Grundtatbestand. */
-function missingTatbestandHeadline(delict: DelictDefinition): string {
+/**
+ * Überschrift, wenn der Tatbestand fehlt.
+ *
+ * Ein offener Grundtatbestand ist nicht „nicht erfüllt": Die Überschrift darf
+ * dann weder die Tat noch den Grundtatbestand verneinen.
+ */
+function missingTatbestandHeadline(
+  delict: DelictDefinition,
+  baseStatus?: CheckStatus,
+): string {
   if (delict.kind !== 'REGELBEISPIEL') return 'Keine Strafbarkeit wegen fehlenden Tatbestands';
+  if (baseStatus === 'OFFEN') {
+    return `Grundtatbestand noch nicht geklärt – ${delict.paragraph} nicht abschließend geprüft`;
+  }
   const base = getDelict(delict.baseDelictId ?? null);
   return `Kein ${base?.label ?? 'Grundtatbestand'} – ${delict.paragraph} nicht prüfbar`;
 }
