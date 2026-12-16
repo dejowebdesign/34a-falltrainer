@@ -393,6 +393,24 @@ function openLabels(evaluation: DelictEvaluation, exclude?: Set<string>): string
 }
 
 /**
+ * Verneinte Voraussetzungen eines Rechtfertigungsgrundes.
+ *
+ * Nur Merkmale, die für das geprüfte Delikt gelten (`onlyForDelicts`), werden
+ * genannt; ausgeblendete Merkmale dürfen nicht als „verneint" erscheinen.
+ */
+function failedJustificationLabels(
+  justification: JustificationEvaluation,
+  delictId: string,
+): string[] {
+  const relevant = justification.ground.checks.filter(
+    (check) => !check.onlyForDelicts || check.onlyForDelicts.includes(delictId),
+  );
+  return justification.level.failedCheckIds.map(
+    (id) => relevant.find((check) => check.id === id)?.label ?? id,
+  );
+}
+
+/**
  * IDs der Zusatzmerkmale (Gruppen und ihre Prüfknoten) eines Delikts, das auf
  * einem Grunddelikt aufbaut. Leer, wenn das Delikt keine Gruppen hat.
  */
@@ -581,6 +599,14 @@ export function assessDelict(
     notes.push(
       'Verminderte Schuldfähigkeit (§ 21 StGB) beseitigt die Schuld nicht; die Strafe kann gemildert werden (§ 49 Abs. 1 StGB).',
     );
+  }
+  if (justification && !justification.satisfied) {
+    const failed = failedJustificationLabels(justification, delict.id);
+    if (failed.length > 0) {
+      reasons.push(
+        `${justification.ground.label} (${justification.ground.paragraph}) greift nicht: Verneint wurden ${failed.join(', ')}.`,
+      );
+    }
   }
   if (justification && !justification.satisfied && ground?.id === 'notwehr') {
     const attackDenied =

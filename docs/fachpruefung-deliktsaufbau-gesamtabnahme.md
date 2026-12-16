@@ -7,6 +7,16 @@
 > noch als Katalogdelikt, und der Fall E08 ist in Phase 6 auf § 252 StGB neu
 > verankert worden. Der Bericht bleibt als historisches Dokument unverändert;
 > maßgeblich ist Phase 6.
+>
+> **Korrekturhinweis (Phase 7, 16.12.2026):** Die offenen Punkte O2–O6 aus
+> Abschnitt 14 sind umgesetzt (Begründung bei gescheitertem
+> Rechtfertigungsgrund, Hinweise zu § 239 Abs. 2–5 / § 249 Abs. 2 / § 154 Abs. 2,
+> Subsidiaritätshinweise zu § 246 und § 265a, geschärfte Erklärung zu § 267,
+> `requires` bei § 250 Abs. 2 Nr. 2). O7 ist durch eine vollständige Neuerhebung
+> aller 41 Vorschriften entschärft, aber nicht geschlossen. O1 (Katalogumfang
+> § 263/§ 265a) und O8 (DIHK-Rahmenstoffplan) bleiben offen. Maßgeblich ist
+> `docs/fachpruefung-deliktsaufbau-phase-7.md`; die Spalte „Bewertung /
+> Empfehlung“ in Abschnitt 14 gibt den Stand der Gesamtabnahme wieder.
 
 ## 1. Ausgangsstand
 

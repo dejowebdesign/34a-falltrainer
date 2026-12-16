@@ -204,7 +204,18 @@ Rules:
   `NICHT_RECHTSWIDRIG`.
 - `optional: true` kennzeichnet Zusatzmerkmale, die die Prüfung nicht scheitern
   lassen (§ 226 Abs. 2 StGB). `onlyForDelicts` begrenzt Merkmale auf Delikte
-  (§ 228 Satz 1 StGB nur bei Körperverletzungen).
+  (§ 228 Satz 1 StGB nur bei Körperverletzungen); ausgeblendete Merkmale dürfen
+  auch in Begründungen nicht als „verneint“ erscheinen.
+- `hints` dokumentiert je Delikt die Strafzumessungs- und Versuchsklauseln, die
+  bewusst **kein** Prüfmerkmal sind (§ 239 Abs. 2–5, § 249 Abs. 2, § 154 Abs. 2,
+  § 246 Abs. 1 a. E./Abs. 2–3, § 265a Abs. 1 a. E./Abs. 2–3, § 263 Abs. 2/3/5,
+  § 267 Abs. 2–4, § 303 Abs. 3, § 306 Abs. 2, § 281 Abs. 1 S. 2/Abs. 2). Jede
+  Norm mit Versuchsklausel braucht einen Hinweis; `delict-structure-abschlusspruefung.spec.ts`
+  prüft das. Hinweise erscheinen im vorhandenen Hinweisblock der Ergebnisseite.
+- `requires` ist eine Voraussetzung **und** ein Widerspruchstest: bejaht der
+  Lernende ein Merkmal, dessen Voraussetzung verneint ist, meldet das Ergebnis
+  „Widersprüchliche Angaben“ (§ 267 Gebrauchen → Urkunde, § 250 Abs. 2 Nr. 2 →
+  Bandenraub, § 252 → vollendeter Diebstahl).
 - `excludedBy` ist eine **Voraussetzung** der Alternative, kein reiner Filter:
   „Nein“ schließt die Alternative aus, „Nicht bekannt“ hält sie offen
   (§ 243 Abs. 2 StGB). Es erscheint nie in `failedCheckIds`.
@@ -236,6 +247,8 @@ Rules:
   `core/rules/delict-structure-e2e.spec.ts` (Durchlauf über den Service),
   `core/rules/delict-structure-gesamtabnahme.spec.ts` (Gesamtfachabnahme,
   Fälle E01–E33),
+  `core/rules/delict-structure-abschlusspruefung.spec.ts` (Phase 7: O2–O6,
+  Versuchsklauseln, `requires`-Widersprüche),
   `core/services/delict-structure.service.spec.ts`,
   `features/deliktsaufbau/deliktsaufbau.component.spec.ts`.
 - Fachprüfung und Korrekturen sind in `docs/fachpruefung-deliktsaufbau.md`,
@@ -243,8 +256,9 @@ Rules:
   `docs/fachpruefung-deliktsaufbau-nachtrag.md`,
   `docs/fachpruefung-deliktsaufbau-phase-3.md`,
   `docs/fachpruefung-deliktsaufbau-phase-4.md`,
-  `docs/fachpruefung-deliktsaufbau-gesamtabnahme.md` und
-  `docs/fachpruefung-deliktsaufbau-phase-6.md` dokumentiert. Der
+  `docs/fachpruefung-deliktsaufbau-gesamtabnahme.md`,
+  `docs/fachpruefung-deliktsaufbau-phase-6.md` und
+  `docs/fachpruefung-deliktsaufbau-phase-7.md` dokumentiert. Der
   Phase-3-Bericht enthält einen falschen Abs.-3-Hinweis zu § 243 StGB; er trägt
   einen Korrekturhinweis, maßgeblich ist Phase 4. Die Gesamtabnahme (Phase 5)
   listet in Abschnitt 14 offene Punkte: § 263/§ 265a StGB stehen im
@@ -254,6 +268,10 @@ Rules:
   (31 Delikte); § 263 und § 265a bleiben vollständig, das Themengebiet heißt
   jetzt „Erschleichen von Leistungen“. Die Gesamtabnahme-Matrix in Phase 5
   führt § 266 deshalb noch als Katalogdelikt – maßgeblich ist Phase 6.
+  Phase 7 (`docs/fachpruefung-deliktsaufbau-phase-7.md`) hat alle 41
+  Vorschriften neu erhoben und die offenen Punkte O2–O6 umgesetzt; O7
+  (Primärquellenabgleich) ist entschärft, aber nicht geschlossen, O1
+  (Katalogumfang § 263/§ 265a) und O8 (DIHK-Rahmenstoffplan) bleiben offen.
 
 ## Testing notes
 

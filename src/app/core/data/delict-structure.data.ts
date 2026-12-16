@@ -118,6 +118,7 @@ const diebstahl: DelictDefinition = {
     '§ 242 StGB ist der Grundtatbestand. Alle weiteren Diebstahlsformen bauen auf diesen Merkmalen auf.',
   topic: 'Diebstahl und Unterschlagung',
   examNote: 'Kernwissen: Wegnahme fremder Sachen mit Zueignungsabsicht – häufigster Fall im Sicherheitsdienst.',
+  hints: ['Absatz 2: Der Versuch ist strafbar.'],
   checks: [...diebstahlObjektiv, ...diebstahlSubjektiv],
   negligence: {
     available: false,
@@ -332,6 +333,11 @@ const unterschlagung: DelictDefinition = {
     '§ 246 StGB ist gegenüber dem Diebstahl subsidiär: Fehlt es an einer Wegnahme, kommt Unterschlagung in Betracht.',
   topic: 'Diebstahl und Unterschlagung',
   examNote: 'Abgrenzung zum Diebstahl: Zueignung ohne Wegnahme, etwa bei gefundenen oder anvertrauten Sachen.',
+  hints: [
+    'Absatz 1 enthält eine Subsidiaritätsklausel: Die Strafe ist aus anderen Vorschriften mit schwererer Strafe zu entnehmen, wenn die Tat dort mit schwererer Strafe bedroht ist. § 246 StGB tritt deshalb hinter dem Diebstahl (§ 242 StGB) zurück.',
+    'Absatz 2: Ist die Sache dem Täter anvertraut, beträgt die Strafe Freiheitsstrafe bis zu fünf Jahren oder Geldstrafe.',
+    'Absatz 3: Der Versuch ist strafbar.',
+  ],
   checks: [
     obj({
       id: 'obj-fremde-sache',
@@ -426,6 +432,9 @@ const raub: DelictDefinition = {
     '§ 249 StGB verbindet Diebstahl und Nötigung: Die Wegnahme wird mit Gewalt oder qualifizierter Drohung erzwungen.',
   topic: 'Raub, räuberischer Diebstahl und Erpressung',
   examNote: 'Kernwissen: Raub ist Diebstahl mit Nötigungsmittel – beides muss final verknüpft sein.',
+  hints: [
+    'Absatz 2: In minder schweren Fällen beträgt die Strafe Freiheitsstrafe von sechs Monaten bis zu fünf Jahren. Die Regel ist nicht als eigenes Prüfmerkmal abgebildet.',
+  ],
   checks: [
     obj({
       id: 'obj-fremde-sache',
@@ -567,6 +576,7 @@ const raub250: DelictDefinition = {
         '§ 250 Abs. 2 Nr. 2 StGB: Erfasst nur den Bandenraub nach Absatz 1 Nr. 2, bei dem eine Waffe (nicht bloß ein gefährliches Werkzeug) bei sich geführt wird.',
       norm: '§ 250 Abs. 2 Nr. 2 StGB',
       group: 'qual-250-abs2',
+      requires: ['qual-250-bande'],
     }),
     obj({
       id: 'qual-250-misshandlung',
@@ -774,6 +784,7 @@ const koerperverletzung: DelictDefinition = {
     '§ 223 StGB ist der Grundtatbestand der Körperverletzungsdelikte; die §§ 224 und 226 StGB bauen darauf auf.',
   topic: 'Körperverletzungsdelikte',
   examNote: 'Kernwissen: Misshandlung oder Gesundheitsschädigung – der Vorsatz muss beide Elemente umfassen.',
+  hints: ['Absatz 2: Der Versuch ist strafbar.'],
   checks: [...kvObjektiv, vorsatz],
   groups: kvGroups,
   negligence: {
@@ -797,6 +808,10 @@ const gefaehrlicheKoerperverletzung: DelictDefinition = {
     '§ 224 StGB ist eine Qualifikation zu § 223 StGB: Zur Körperverletzung muss eine gesetzlich bestimmte gefährliche Begehungsweise hinzutreten.',
   topic: 'Körperverletzungsdelikte',
   examNote: 'Prüfungsrelevant: Waffe, gefährliches Werkzeug, hinterlistiger Überfall, gemeinschaftliche Begehung, lebensgefährdende Behandlung.',
+  hints: [
+    'Absatz 2: Der Versuch ist strafbar.',
+    'Die minder schweren Fälle des Absatzes 1 (drei Monate bis fünf Jahre) sind eine Strafzumessungsregel und nicht als eigenes Prüfmerkmal abgebildet.',
+  ],
   baseDelictId: 'koerperverletzung',
   groups: [
     ...kvGroups,
@@ -1236,6 +1251,10 @@ const meineid: DelictDefinition = {
     '§ 154 StGB erfasst die falsche Aussage unter Eid oder eidesgleicher Bekräftigung.',
   topic: 'Falsche uneidliche Aussage, Meineid und falsche Verdächtigung',
   examNote: 'Prüfungsrelevant: Abgrenzung zu § 153 StGB – entscheidend ist die Beeidigung.',
+  hints: [
+    'Absatz 2: In minder schweren Fällen beträgt die Strafe Freiheitsstrafe von sechs Monaten bis zu fünf Jahren.',
+    'Die falsche eidesgleiche Bekräftigung ist in § 155 StGB geregelt und nicht Gegenstand dieser Prüfung.',
+  ],
   checks: [
     obj({
       id: 'obj-eid',
@@ -1264,7 +1283,6 @@ const meineid: DelictDefinition = {
     available: false,
     note: '§ 154 StGB ist ein Vorsatzdelikt.',
   },
-  hints: ['Die falsche eidesgleiche Bekräftigung ist in § 155 StGB geregelt und nicht Gegenstand dieser Prüfung.'],
   normTextSource: 'GESETZESFASSUNG',
 };
 
@@ -1379,6 +1397,11 @@ const freiheitsberaubung: DelictDefinition = {
     '§ 239 StGB schützt die Bewegungsfreiheit. Für Sicherheitskräfte ist die Abgrenzung zu zulässigen Festhalterechten zentral.',
   topic: 'Straftaten gegen die persönliche Freiheit',
   examNote: 'Prüfungsrelevant: Festhalten ohne Rechtsgrundlage ist Freiheitsberaubung; § 127 StPO ist gesondert zu prüfen.',
+  hints: [
+    'Absatz 2: Der Versuch ist strafbar.',
+    'Absatz 3: Auf Freiheitsstrafe von einem Jahr bis zu zehn Jahren ist zu erkennen, wenn der Täter das Opfer länger als eine Woche der Freiheit beraubt (Nr. 1) oder durch die Tat oder eine während der Tat begangene Handlung eine schwere Gesundheitsschädigung des Opfers verursacht (Nr. 2). Beides ist eine Strafzumessungsregel und nicht als eigenes Prüfmerkmal abgebildet.',
+    'Absatz 4: Verursacht der Täter den Tod des Opfers, ist die Strafe Freiheitsstrafe nicht unter drei Jahren. Absatz 5 regelt die minder schweren Fälle: bei Absatz 3 sechs Monate bis fünf Jahre, bei Absatz 4 ein Jahr bis zehn Jahre.',
+  ],
   checks: [
     obj({
       id: 'obj-mensch',
@@ -1548,6 +1571,9 @@ const hehlerei: DelictDefinition = {
     '§ 259 StGB erfasst das Verschaffen, Absetzen oder Absetzenhelfen einer Sache aus einer Vermögensstraftat in Bereicherungsabsicht.',
   topic: 'Begünstigung und Hehlerei',
   examNote: 'Prüfungsrelevant: Ankauf auffällig günstiger Ware – Herkunft und Preis prüfen.',
+  hints: [
+    'Absatz 2: Die §§ 247 und 248a StGB gelten sinngemäß. Absatz 3: Der Versuch ist strafbar. Beides ist nicht als eigenes Prüfmerkmal abgebildet.',
+  ],
   checks: [
     obj({
       id: 'obj-vortat',
@@ -1598,6 +1624,9 @@ const betrug: DelictDefinition = {
     '§ 263 StGB setzt eine Täuschung über Tatsachen, einen Irrtum, eine Vermögensverfügung und einen Vermögensschaden voraus („Täuschung – Irrtum – Verfügung – Schaden“).',
   topic: 'Betrug',
   examNote: 'Kernwissen: Die Prüfung folgt der Vier-Stationen-Kette; bloße Meinungsäußerungen täuschen nicht.',
+  hints: [
+    'Absatz 2: Der Versuch ist strafbar. Absatz 3 (besonders schwerer Fall: sechs Monate bis zehn Jahre, etwa bei Gewerbsmäßigkeit, Bandenbetrug oder Vermögensverlust großen Ausmaßes) und Absatz 5 (Bandenbetrug) sind Strafzumessungsregeln und nicht als eigene Prüfmerkmale abgebildet.',
+  ],
   checks: [
     obj({
       id: 'obj-taeuschung',
@@ -1663,6 +1692,10 @@ const leistungserschleichung: DelictDefinition = {
     '§ 265a StGB erfasst das Erschleichen bestimmter Leistungen in der Absicht, das Entgelt nicht zu entrichten – der klassische „Schwarzfahren“-Tatbestand.',
   topic: 'Erschleichen von Leistungen',
   examNote: 'Prüfungsrelevant: Abgrenzung zum Betrug – § 265a StGB erfasst nur die gesetzlich genannten Leistungen.',
+  hints: [
+    'Absatz 1 enthält eine Subsidiaritätsklausel: Ist die Tat in anderen Vorschriften mit schwererer Strafe bedroht, ist die Strafe dort zu entnehmen. § 265a StGB tritt deshalb hinter dem Betrug nach § 263 StGB zurück, der eine schwerere Strafe androht.',
+    'Absatz 2: Der Versuch ist strafbar. Nach Absatz 3 gelten die §§ 247 und 248a StGB entsprechend.',
+  ],
   checks: [
     obj({
       id: 'obj-leistung',
@@ -1706,6 +1739,9 @@ const urkundenfaelschung: DelictDefinition = {
     '§ 267 StGB erfasst das Herstellen unechter oder das Verfälschen echter Urkunden sowie deren Gebrauch zur Täuschung im Rechtsverkehr.',
   topic: 'Urkundenfälschung',
   examNote: 'Prüfungsrelevant: Echtheit einer Urkunde – nicht der Inhalt, sondern der Aussteller ist maßgeblich.',
+  hints: [
+    'Absatz 2: Der Versuch ist strafbar. Absatz 3 (besonders schwerer Fall: sechs Monate bis zehn Jahre) und Absatz 4 (Bandenurkundenfälschung) sind Strafzumessungsregeln und nicht als eigene Prüfmerkmale abgebildet.',
+  ],
   checks: [
     obj({
       id: 'obj-urkunde',
@@ -1734,7 +1770,8 @@ const urkundenfaelschung: DelictDefinition = {
       id: 'obj-gebrauch',
       label: 'Gebrauch zur Täuschung im Rechtsverkehr',
       question: 'Hat der Täter eine unechte oder verfälschte Urkunde zur Täuschung im Rechtsverkehr gebraucht?',
-      explanation: 'Der Gebrauch ist die dritte Begehungsform des § 267 Abs. 1 StGB.',
+      explanation:
+        'Gebraucht werden kann nur eine unechte oder eine verfälschte Urkunde. Der Gebrauch einer echten, aber inhaltlich unwahren Urkunde erfüllt § 267 Abs. 1 StGB nicht.',
       norm: '§ 267 Abs. 1 StGB',
       group: 'urkunden-form',
       requires: ['obj-urkunde'],
@@ -1830,7 +1867,7 @@ const ausweispapierMissbrauch: DelictDefinition = {
     note: '§ 281 StGB ist ein Vorsatzdelikt.',
   },
   hints: [
-    'Die Prüfung ist auf die Grundvariante des § 281 Abs. 1 StGB beschränkt; weitere Absätze bleiben außer Betracht.',
+    'Nach § 281 Abs. 1 Satz 2 StGB ist der Versuch strafbar. Die Gleichstellung weiterer Dokumente regelt Absatz 2; die Prüfung ist auf die Grundvariante des Absatzes 1 beschränkt.',
   ],
   normTextSource: 'GESETZESFASSUNG',
 };
@@ -1848,6 +1885,7 @@ const sachbeschaedigung: DelictDefinition = {
     '§ 303 StGB schützt das Eigentum an Sachen; auch die nicht nur unerhebliche Veränderung des Erscheinungsbilds ist erfasst (Abs. 2).',
   topic: 'Sachbeschädigung',
   examNote: 'Prüfungsrelevant: Beschädigung, Zerstörung und Veränderung des Erscheinungsbilds.',
+  hints: ['Absatz 3: Der Versuch ist strafbar.'],
   checks: [
     obj({
       id: 'obj-fremde-sache',
@@ -1909,6 +1947,9 @@ const brandstiftung: DelictDefinition = {
     '§ 306 StGB erfasst das Inbrandsetzen oder Zerstören fremder Gebäude, Betriebsstätten und Fahrzeuge durch Brandlegung.',
   topic: 'Gemeingefährliche Straftaten und unterlassene Hilfeleistung',
   examNote: 'Prüfungsrelevant: Brandschutz und die Pflicht, Gefahren unverzüglich zu melden.',
+  hints: [
+    'Absatz 2: In minder schweren Fällen beträgt die Strafe Freiheitsstrafe von sechs Monaten bis zu fünf Jahren.',
+  ],
   groups: [
     {
       id: 'brandobjekt',
